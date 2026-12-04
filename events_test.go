@@ -263,3 +263,45 @@ func TestSendEventWithContactId(t *testing.T) {
 	}
 	assert.Equal(t, "order.placed", resp.Event)
 }
+
+func TestSendEventWithIdempotencyKey(t *testing.T) {
+	setup()
+	defer teardown()
+
+	mux.HandleFunc("/events/send", func(w http.ResponseWriter, r *http.Request) {
+		testMethod(t, r, http.MethodPost)
+		assert.Equal(t, "order/123", r.Header.Get("Idempotency-Key"))
+		assert.Equal(t, map[string]any{"event": "order.created", "email": "ana@example.com"}, decodeBody(t, r))
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusAccepted)
+		fmt.Fprint(w, `{"object":"event","event":"order.created"}`)
+	})
+
+	resp, err := client.Events.SendWithOptions(context.Background(), &SendEventRequest{
+		Event: "order.created",
+		Email: "ana@example.com",
+	}, &SendEventOptions{IdempotencyKey: "order/123"})
+	assert.NoError(t, err)
+	assert.Equal(t, "order.created", resp.Event)
+}
+
+func TestSendEventWithoutIdempotencyKey(t *testing.T) {
+	setup()
+	defer teardown()
+
+	mux.HandleFunc("/events/send", func(w http.ResponseWriter, r *http.Request) {
+		_, ok := r.Header["Idempotency-Key"]
+		assert.False(t, ok)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusAccepted)
+		fmt.Fprint(w, `{"object":"event","event":"order.created"}`)
+	})
+
+	params := &SendEventRequest{Event: "order.created", Email: "ana@example.com"}
+	_, err := client.Events.SendWithOptions(context.Background(), params, nil)
+	assert.NoError(t, err)
+	_, err = client.Events.SendWithOptions(context.Background(), params, &SendEventOptions{})
+	assert.NoError(t, err)
+	_, err = client.Events.Send(params)
+	assert.NoError(t, err)
+}

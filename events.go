@@ -46,6 +46,22 @@ type SendEventRequest struct {
 	Payload   map[string]any `json:"payload,omitempty"`
 }
 
+// SendEventOptions is the additional options struct for the Events.Send call.
+type SendEventOptions struct {
+	// IdempotencyKey prevents duplicate automation runs. 1 to 256 characters, scoped to the event
+	// name and the contact. A retry with the same key within 24 hours returns the first successful
+	// response, with the `Idempotent-Replayed: true` header, and starts no runs. A failed request
+	// is not stored, so it can be retried with the same key. Reusing the key while the first
+	// request is still running returns a 409.
+	// https://resend.com/docs/dashboard/automations/trigger#avoid-duplicate-runs
+	IdempotencyKey string `json:"idempotency_key,omitempty"`
+}
+
+// GetIdempotencyKey returns the idempotency key for the Events.Send request.
+func (o SendEventOptions) GetIdempotencyKey() string {
+	return o.IdempotencyKey
+}
+
 type SendEventResponse struct {
 	Object string `json:"object"`
 	Event  string `json:"event"`
@@ -88,6 +104,7 @@ type EventsSvc interface {
 	Remove(identifier string) (DeleteEventResponse, error)
 	SendWithContext(ctx context.Context, params *SendEventRequest) (SendEventResponse, error)
 	Send(params *SendEventRequest) (SendEventResponse, error)
+	SendWithOptions(ctx context.Context, params *SendEventRequest, options *SendEventOptions) (SendEventResponse, error)
 }
 
 type EventsSvcImpl struct {
@@ -221,7 +238,19 @@ func (s *EventsSvcImpl) Remove(identifier string) (DeleteEventResponse, error) {
 // SendWithContext sends an Event to trigger automations
 // https://resend.com/docs/api-reference/events/send-event
 func (s *EventsSvcImpl) SendWithContext(ctx context.Context, params *SendEventRequest) (SendEventResponse, error) {
-	req, err := s.client.NewRequest(ctx, http.MethodPost, "events/send", params)
+	return s.SendWithOptions(ctx, params, nil)
+}
+
+// SendWithOptions sends an Event to trigger automations with context and additional options,
+// such as an idempotency key.
+// https://resend.com/docs/api-reference/events/send-event
+func (s *EventsSvcImpl) SendWithOptions(ctx context.Context, params *SendEventRequest, options *SendEventOptions) (SendEventResponse, error) {
+	var opts Options
+	if options != nil {
+		opts = options
+	}
+
+	req, err := s.client.NewRequestWithOptions(ctx, http.MethodPost, "events/send", params, opts)
 	if err != nil {
 		return SendEventResponse{}, ErrFailedToCreateEventSendRequest
 	}

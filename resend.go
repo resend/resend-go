@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	version     = "4.15.0"
+	version     = "4.16.0"
 	userAgent   = "resend-go/" + version
 	contentType = "application/json"
 )
