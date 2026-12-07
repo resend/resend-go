@@ -110,10 +110,13 @@ func eventsExample() {
 	}
 	fmt.Printf("Created contact id: %s\n", contact.Id)
 
-	// Send an event by contact ID
-	sentByContact, err := client.Events.SendWithContext(ctx, &resend.SendEventRequest{
+	// Send an event by contact ID with an idempotency key. A retry with the same key, event and
+	// contact within 24 hours returns the first response and starts no automation runs.
+	sentByContact, err := client.Events.SendWithOptions(ctx, &resend.SendEventRequest{
 		Event:     "user.created",
 		ContactId: contact.Id,
+	}, &resend.SendEventOptions{
+		IdempotencyKey: "user.created/" + contact.Id,
 	})
 	if err != nil {
 		panic(err)
