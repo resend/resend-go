@@ -121,9 +121,9 @@ func (s *SegmentsSvcImpl) ListWithOptions(ctx context.Context, options *ListOpti
 // ListWithContext returns the list of all segments
 // https://resend.com/docs/api-reference/segments/list-segments
 //
-// Deprecated: Calling Segments list without `limit` is deprecated. From March 9, 2027 the API
-// requires `limit` and returns an error without it. Use ListWithOptions with a Limit (1-100),
-// or ListAllWithContext to fetch every item. See https://resend.com/docs/api-reference/pagination
+// From March 9, 2027, without a limit this returns only the first 100 items (check HasMore).
+// Use ListWithOptions with a Limit and page with After, or ListAllWithContext to fetch every item.
+// See https://resend.com/docs/api-reference/pagination
 func (s *SegmentsSvcImpl) ListWithContext(ctx context.Context) (ListSegmentsResponse, error) {
 	return s.ListWithOptions(ctx, nil)
 }
@@ -131,9 +131,9 @@ func (s *SegmentsSvcImpl) ListWithContext(ctx context.Context) (ListSegmentsResp
 // List returns the list of all segments
 // https://resend.com/docs/api-reference/segments/list-segments
 //
-// Deprecated: Calling Segments list without `limit` is deprecated. From March 9, 2027 the API
-// requires `limit` and returns an error without it. Use ListWithOptions with a Limit (1-100),
-// or ListAll to fetch every item. See https://resend.com/docs/api-reference/pagination
+// From March 9, 2027, without a limit this returns only the first 100 items (check HasMore).
+// Use ListWithOptions with a Limit and page with After, or ListAll to fetch every item.
+// See https://resend.com/docs/api-reference/pagination
 func (s *SegmentsSvcImpl) List() (ListSegmentsResponse, error) {
 	return s.ListWithContext(context.Background())
 }

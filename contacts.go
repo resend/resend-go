@@ -196,9 +196,9 @@ func (s *ContactsSvcImpl) CreateWithContext(ctx context.Context, params *CreateC
 // If options.SegmentId is set, lists contacts in that segment.
 // If options.AudienceId is set (legacy), lists contacts in that audience.
 // Otherwise lists global contacts.
-// Listing the contacts of a segment or audience without options.Limit is deprecated: from
-// March 9, 2027 the API requires `limit` and returns an error without it. Pass Limit (1-100),
-// or use ListAll to fetch every item. See https://resend.com/docs/api-reference/pagination
+// From March 9, 2027, listing the contacts of a segment or audience without options.Limit
+// returns only the first 100 items (check HasMore). Pass Limit and page with After, or use
+// ListAll to fetch every item. See https://resend.com/docs/api-reference/pagination
 // https://resend.com/docs/api-reference/contacts/list-contacts
 func (s *ContactsSvcImpl) List(options *ListContactsOptions) (ListContactsResponse, error) {
 	return s.ListWithContext(context.Background(), options)
@@ -208,9 +208,9 @@ func (s *ContactsSvcImpl) List(options *ListContactsOptions) (ListContactsRespon
 // If options.SegmentId is set, lists contacts in that segment.
 // If options.AudienceId is set (legacy), lists contacts in that audience.
 // Otherwise lists global contacts.
-// Listing the contacts of a segment or audience without options.Limit is deprecated: from
-// March 9, 2027 the API requires `limit` and returns an error without it. Pass Limit (1-100),
-// or use ListAllWithContext to fetch every item. See https://resend.com/docs/api-reference/pagination
+// From March 9, 2027, listing the contacts of a segment or audience without options.Limit
+// returns only the first 100 items (check HasMore). Pass Limit and page with After, or use
+// ListAllWithContext to fetch every item. See https://resend.com/docs/api-reference/pagination
 // https://resend.com/docs/api-reference/contacts/list-contacts
 func (s *ContactsSvcImpl) ListWithContext(ctx context.Context, options *ListContactsOptions) (ListContactsResponse, error) {
 	if options == nil {

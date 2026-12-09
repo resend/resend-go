@@ -65,21 +65,21 @@ func (s *AudiencesSvcImpl) ListWithOptions(ctx context.Context, options *ListOpt
 }
 
 // ListWithContext returns the list of all audiences
-// Deprecated: Use Segments.ListWithOptions with a Limit (1-100) or Segments.ListAllWithContext instead.
-// Calling list without `limit` is deprecated: from March 9, 2027 the API requires `limit`
-// and returns an error without it. See https://resend.com/docs/api-reference/pagination
+// From March 9, 2027, without a limit this returns only the first 100 items.
+// Use Segments.ListAllWithContext to fetch every item.
+// Deprecated: Use Segments.ListWithContext instead
 // https://resend.com/docs/api-reference/segments/list-segments
 func (s *AudiencesSvcImpl) ListWithContext(ctx context.Context) (ListAudiencesResponse, error) {
-	return s.segments.ListWithOptions(ctx, nil)
+	return s.segments.ListWithContext(ctx)
 }
 
 // List returns the list of all audiences
-// Deprecated: Use Segments.ListWithOptions with a Limit (1-100) or Segments.ListAll instead.
-// Calling list without `limit` is deprecated: from March 9, 2027 the API requires `limit`
-// and returns an error without it. See https://resend.com/docs/api-reference/pagination
+// From March 9, 2027, without a limit this returns only the first 100 items.
+// Use Segments.ListAll to fetch every item.
+// Deprecated: Use Segments.List instead
 // https://resend.com/docs/api-reference/segments/list-segments
 func (s *AudiencesSvcImpl) List() (ListAudiencesResponse, error) {
-	return s.segments.ListWithOptions(context.Background(), nil)
+	return s.segments.List()
 }
 
 // ListAllWithContext returns an iterator over every audience

@@ -58,9 +58,10 @@ You can view all the examples in the [examples folder](https://github.com/resend
 
 ## Pagination
 
-Pass `Limit` (1-100) when listing. From March 9, 2027 the API requires `limit` on the API keys,
-audiences, broadcasts, domains, segments, and segment/audience contacts list endpoints, so
-`List()` and `ListWithContext(ctx)` on those services are deprecated.
+Pass `Limit` (1-100) when listing and page with `After`. From March 9, 2027, calling the API keys,
+audiences, broadcasts, domains, segments, and segment/audience contacts list endpoints without
+`limit` returns only the first 100 items (check `HasMore`) instead of every item. This affects
+`List()` and `ListWithContext(ctx)` on those services.
 
 ```go
 limit := 50

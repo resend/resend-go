@@ -312,9 +312,9 @@ func (s *DomainsSvcImpl) ListWithOptions(ctx context.Context, options *ListOptio
 // ListWithContext returns the list of all domains
 // https://resend.com/docs/api-reference/domains/list-domains
 //
-// Deprecated: Calling Domains list without `limit` is deprecated. From March 9, 2027 the API
-// requires `limit` and returns an error without it. Use ListWithOptions with a Limit (1-100),
-// or ListAllWithContext to fetch every item. See https://resend.com/docs/api-reference/pagination
+// From March 9, 2027, without a limit this returns only the first 100 items (check HasMore).
+// Use ListWithOptions with a Limit and page with After, or ListAllWithContext to fetch every item.
+// See https://resend.com/docs/api-reference/pagination
 func (s *DomainsSvcImpl) ListWithContext(ctx context.Context) (ListDomainsResponse, error) {
 	return s.ListWithOptions(ctx, nil)
 }
@@ -322,9 +322,9 @@ func (s *DomainsSvcImpl) ListWithContext(ctx context.Context) (ListDomainsRespon
 // List returns the list of all domains
 // https://resend.com/docs/api-reference/domains/list-domains
 //
-// Deprecated: Calling Domains list without `limit` is deprecated. From March 9, 2027 the API
-// requires `limit` and returns an error without it. Use ListWithOptions with a Limit (1-100),
-// or ListAll to fetch every item. See https://resend.com/docs/api-reference/pagination
+// From March 9, 2027, without a limit this returns only the first 100 items (check HasMore).
+// Use ListWithOptions with a Limit and page with After, or ListAll to fetch every item.
+// See https://resend.com/docs/api-reference/pagination
 func (s *DomainsSvcImpl) List() (ListDomainsResponse, error) {
 	return s.ListWithContext(context.Background())
 }

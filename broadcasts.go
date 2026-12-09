@@ -494,18 +494,18 @@ func (s *BroadcastsSvcImpl) ListWithOptions(ctx context.Context, options *ListOp
 // ListWithContext returns the list of all broadcasts
 // https://resend.com/docs/api-reference/broadcasts/list-broadcasts
 //
-// Deprecated: Calling Broadcasts list without `limit` is deprecated. From March 9, 2027 the API
-// requires `limit` and returns an error without it. Use ListWithOptions with a Limit (1-100),
-// or ListAllWithContext to fetch every item. See https://resend.com/docs/api-reference/pagination
+// From March 9, 2027, without a limit this returns only the first 100 items (check HasMore).
+// Use ListWithOptions with a Limit and page with After, or ListAllWithContext to fetch every item.
+// See https://resend.com/docs/api-reference/pagination
 func (s *BroadcastsSvcImpl) ListWithContext(ctx context.Context) (ListBroadcastsResponse, error) {
 	return s.ListWithOptions(ctx, nil)
 }
 
 // List returns the list of all broadcasts
 //
-// Deprecated: Calling Broadcasts list without `limit` is deprecated. From March 9, 2027 the API
-// requires `limit` and returns an error without it. Use ListWithOptions with a Limit (1-100),
-// or ListAll to fetch every item. See https://resend.com/docs/api-reference/pagination
+// From March 9, 2027, without a limit this returns only the first 100 items (check HasMore).
+// Use ListWithOptions with a Limit and page with After, or ListAll to fetch every item.
+// See https://resend.com/docs/api-reference/pagination
 func (s *BroadcastsSvcImpl) List() (ListBroadcastsResponse, error) {
 	return s.ListWithContext(context.Background())
 }
