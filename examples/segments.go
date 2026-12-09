@@ -70,7 +70,8 @@ func segmentsExample() {
 	fmt.Printf("\nRetrieved segment: %s\n", retrievedSegment.Name)
 
 	// List all segments
-	segments, err := client.Segments.ListWithContext(ctx)
+	limit := 100
+	segments, err := client.Segments.ListWithOptions(ctx, &resend.ListOptions{Limit: &limit})
 	if err != nil {
 		panic(err)
 	}

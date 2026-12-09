@@ -27,7 +27,8 @@ func apiKeysExample() {
 	fmt.Println("Token: " + resp.Token)
 
 	// List
-	apiKeys, err := client.ApiKeys.ListWithContext(ctx)
+	limit := 100
+	apiKeys, err := client.ApiKeys.ListWithOptions(ctx, &resend.ListOptions{Limit: &limit})
 	if err != nil {
 		panic(err)
 	}

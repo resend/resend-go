@@ -83,8 +83,10 @@ func contactsExample() {
 	fmt.Printf("\nRetrieved contact by email: %v\n", retrievedByEmail)
 
 	// List
+	limit := 100
 	contacts, err := client.Contacts.ListWithContext(ctx, &resend.ListContactsOptions{
 		AudienceId: audienceId,
+		Limit:      &limit,
 	})
 	if err != nil {
 		panic(err)

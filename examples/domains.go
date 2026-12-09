@@ -64,7 +64,8 @@ func domainsExample() {
 	fmt.Printf("%v\n", updated)
 
 	// List
-	domains, err := client.Domains.ListWithContext(ctx)
+	limit := 100
+	domains, err := client.Domains.ListWithOptions(ctx, &resend.ListOptions{Limit: &limit})
 	if err != nil {
 		panic(err)
 	}

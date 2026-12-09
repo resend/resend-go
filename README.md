@@ -56,6 +56,31 @@ Replace the placeholder API key and email addresses before sending. Use a verifi
 
 You can view all the examples in the [examples folder](https://github.com/resend/resend-go/tree/main/examples)
 
+## Pagination
+
+Pass `Limit` (1-100) when listing. From March 9, 2027 the API requires `limit` on the API keys,
+audiences, broadcasts, domains, segments, and segment/audience contacts list endpoints, so
+`List()` and `ListWithContext(ctx)` on those services are deprecated.
+
+```go
+limit := 50
+page, err := client.Domains.ListWithOptions(ctx, &resend.ListOptions{Limit: &limit})
+```
+
+To fetch every item, use the `ListAll` / `ListAllWithContext` iterators (Go 1.23+). They request
+pages of 100 by default and follow the `after` cursor until there are no more:
+
+```go
+for domain, err := range client.Domains.ListAll(nil) {
+    if err != nil {
+        return err
+    }
+    fmt.Println(domain.Name)
+}
+```
+
+See https://resend.com/docs/api-reference/pagination
+
 ## Error handling
 
 Use `errors.As` from the standard library's `errors` package to inspect typed

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"iter"
 	"net/http"
 	"net/url"
 )
@@ -15,6 +16,8 @@ type ContactsSvc interface {
 	GetWithContext(ctx context.Context, options *GetContactOptions) (Contact, error)
 	List(options *ListContactsOptions) (ListContactsResponse, error)
 	ListWithContext(ctx context.Context, options *ListContactsOptions) (ListContactsResponse, error)
+	ListAll(options *ListContactsOptions) iter.Seq2[Contact, error]
+	ListAllWithContext(ctx context.Context, options *ListContactsOptions) iter.Seq2[Contact, error]
 	Update(params *UpdateContactRequest) (UpdateContactResponse, error)
 	UpdateWithContext(ctx context.Context, params *UpdateContactRequest) (UpdateContactResponse, error)
 	Remove(options *RemoveContactOptions) (RemoveContactResponse, error)
@@ -193,6 +196,9 @@ func (s *ContactsSvcImpl) CreateWithContext(ctx context.Context, params *CreateC
 // If options.SegmentId is set, lists contacts in that segment.
 // If options.AudienceId is set (legacy), lists contacts in that audience.
 // Otherwise lists global contacts.
+// Listing the contacts of a segment or audience without options.Limit is deprecated: from
+// March 9, 2027 the API requires `limit` and returns an error without it. Pass Limit (1-100),
+// or use ListAll to fetch every item. See https://resend.com/docs/api-reference/pagination
 // https://resend.com/docs/api-reference/contacts/list-contacts
 func (s *ContactsSvcImpl) List(options *ListContactsOptions) (ListContactsResponse, error) {
 	return s.ListWithContext(context.Background(), options)
@@ -202,6 +208,9 @@ func (s *ContactsSvcImpl) List(options *ListContactsOptions) (ListContactsRespon
 // If options.SegmentId is set, lists contacts in that segment.
 // If options.AudienceId is set (legacy), lists contacts in that audience.
 // Otherwise lists global contacts.
+// Listing the contacts of a segment or audience without options.Limit is deprecated: from
+// March 9, 2027 the API requires `limit` and returns an error without it. Pass Limit (1-100),
+// or use ListAllWithContext to fetch every item. See https://resend.com/docs/api-reference/pagination
 // https://resend.com/docs/api-reference/contacts/list-contacts
 func (s *ContactsSvcImpl) ListWithContext(ctx context.Context, options *ListContactsOptions) (ListContactsResponse, error) {
 	if options == nil {
@@ -243,6 +252,35 @@ func (s *ContactsSvcImpl) ListWithContext(ctx context.Context, options *ListCont
 	}
 
 	return *contacts, nil
+}
+
+// ListAllWithContext returns an iterator over every contact matching options (global contacts,
+// or the contacts of options.SegmentId / options.AudienceId), fetching pages of options.Limit
+// items (100 by default) until there are no more. options.After and options.Before are ignored.
+// If a request fails, the error is yielded and iteration stops.
+// https://resend.com/docs/api-reference/pagination
+func (s *ContactsSvcImpl) ListAllWithContext(ctx context.Context, options *ListContactsOptions) iter.Seq2[Contact, error] {
+	var filter ListContactsOptions
+	var limit *int
+	if options != nil {
+		filter = ListContactsOptions{AudienceId: options.AudienceId, SegmentId: options.SegmentId}
+		limit = options.Limit
+	}
+	return listAll(ctx, limit,
+		func(ctx context.Context, opts *ListOptions) ([]Contact, bool, error) {
+			page := filter
+			page.Limit, page.After = opts.Limit, opts.After
+			resp, err := s.ListWithContext(ctx, &page)
+			return resp.Data, resp.HasMore, err
+		},
+		func(c Contact) string { return c.Id },
+	)
+}
+
+// ListAll returns an iterator over every contact matching options.
+// See ListAllWithContext.
+func (s *ContactsSvcImpl) ListAll(options *ListContactsOptions) iter.Seq2[Contact, error] {
+	return s.ListAllWithContext(context.Background(), options)
 }
 
 // Remove removes a contact

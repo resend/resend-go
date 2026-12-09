@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"iter"
 	"net/http"
 	"net/url"
 )
@@ -213,6 +214,8 @@ type BroadcastsSvc interface {
 	ListWithOptions(ctx context.Context, options *ListOptions) (ListBroadcastsResponse, error)
 	ListWithContext(ctx context.Context) (ListBroadcastsResponse, error)
 	List() (ListBroadcastsResponse, error)
+	ListAllWithContext(ctx context.Context, options *ListOptions) iter.Seq2[Broadcast, error]
+	ListAll(options *ListOptions) iter.Seq2[Broadcast, error]
 
 	ClickedLinksWithOptions(ctx context.Context, broadcastId string, options *ListOptions) (ListBroadcastClickedLinksResponse, error)
 	ClickedLinksWithContext(ctx context.Context, broadcastId string) (ListBroadcastClickedLinksResponse, error)
@@ -490,13 +493,41 @@ func (s *BroadcastsSvcImpl) ListWithOptions(ctx context.Context, options *ListOp
 
 // ListWithContext returns the list of all broadcasts
 // https://resend.com/docs/api-reference/broadcasts/list-broadcasts
+//
+// Deprecated: Calling Broadcasts list without `limit` is deprecated. From March 9, 2027 the API
+// requires `limit` and returns an error without it. Use ListWithOptions with a Limit (1-100),
+// or ListAllWithContext to fetch every item. See https://resend.com/docs/api-reference/pagination
 func (s *BroadcastsSvcImpl) ListWithContext(ctx context.Context) (ListBroadcastsResponse, error) {
 	return s.ListWithOptions(ctx, nil)
 }
 
 // List returns the list of all broadcasts
+//
+// Deprecated: Calling Broadcasts list without `limit` is deprecated. From March 9, 2027 the API
+// requires `limit` and returns an error without it. Use ListWithOptions with a Limit (1-100),
+// or ListAll to fetch every item. See https://resend.com/docs/api-reference/pagination
 func (s *BroadcastsSvcImpl) List() (ListBroadcastsResponse, error) {
 	return s.ListWithContext(context.Background())
+}
+
+// ListAllWithContext returns an iterator over every broadcast, fetching pages of
+// options.Limit items (100 by default) until there are no more. options.After and
+// options.Before are ignored. If a request fails, the error is yielded and iteration stops.
+// https://resend.com/docs/api-reference/pagination
+func (s *BroadcastsSvcImpl) ListAllWithContext(ctx context.Context, options *ListOptions) iter.Seq2[Broadcast, error] {
+	return listAll(ctx, listAllLimit(options),
+		func(ctx context.Context, opts *ListOptions) ([]Broadcast, bool, error) {
+			resp, err := s.ListWithOptions(ctx, opts)
+			return resp.Data, resp.HasMore, err
+		},
+		func(b Broadcast) string { return b.Id },
+	)
+}
+
+// ListAll returns an iterator over every broadcast.
+// See ListAllWithContext.
+func (s *BroadcastsSvcImpl) ListAll(options *ListOptions) iter.Seq2[Broadcast, error] {
+	return s.ListAllWithContext(context.Background(), options)
 }
 
 // RecipientsWithContext returns a broadcast's recipients for a given event type, such as who
