@@ -32,7 +32,7 @@ func apiKeysExample() {
 	if err != nil {
 		panic(err)
 	}
-	fmt.Printf("You have %d api keys in your project\n", len(apiKeys.Data))
+	fmt.Printf("First page: %d api keys (more: %v)\n", len(apiKeys.Data), apiKeys.HasMore)
 
 	// Update
 	updateParams := &resend.UpdateApiKeyRequest{

@@ -91,7 +91,7 @@ func contactsExample() {
 	if err != nil {
 		panic(err)
 	}
-	fmt.Printf("You have %d contacts in your audience\n", len(contacts.Data))
+	fmt.Printf("First page: %d contacts (more: %v)\n", len(contacts.Data), contacts.HasMore)
 	for _, c := range contacts.Data {
 		fmt.Printf("%v\n", c)
 	}

@@ -41,7 +41,7 @@ func audiencesExample() {
 	if err != nil {
 		panic(err)
 	}
-	fmt.Printf("You have %d audiences in your project\n", len(audiences.Data))
+	fmt.Printf("First page: %d audiences (more: %v)\n", len(audiences.Data), audiences.HasMore)
 
 	// Remove
 	removed, err := client.Audiences.RemoveWithContext(ctx, audience.Id)

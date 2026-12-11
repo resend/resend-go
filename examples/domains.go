@@ -69,7 +69,7 @@ func domainsExample() {
 	if err != nil {
 		panic(err)
 	}
-	fmt.Printf("You have %d domains in your project\n", len(domains.Data))
+	fmt.Printf("First page: %d domains (more: %v)\n", len(domains.Data), domains.HasMore)
 
 	// Verify
 	verified, err := client.Domains.VerifyWithContext(ctx, domain.Id)

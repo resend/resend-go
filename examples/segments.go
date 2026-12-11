@@ -69,13 +69,13 @@ func segmentsExample() {
 	}
 	fmt.Printf("\nRetrieved segment: %s\n", retrievedSegment.Name)
 
-	// List all segments
+	// List the first page of segments
 	limit := 100
 	segments, err := client.Segments.ListWithOptions(ctx, &resend.ListOptions{Limit: &limit})
 	if err != nil {
 		panic(err)
 	}
-	fmt.Printf("You have %d segments in your project\n", len(segments.Data))
+	fmt.Printf("First page: %d segments (more: %v)\n", len(segments.Data), segments.HasMore)
 
 	// Rename the segment
 	renamedSegment, err := client.Segments.UpdateWithContext(ctx, segment.Id, &resend.UpdateSegmentRequest{
