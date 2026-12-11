@@ -72,6 +72,11 @@ var (
 	ErrFailedToCreateBroadcastRecipientsRequest = errors.New("[ERROR]: Failed to create Broadcasts.Recipients request")
 )
 
+// DomainsSvc errors
+var (
+	ErrFailedToCreateDomainsGetConnectLinkRequest = errors.New("[ERROR]: Failed to create Domains.GetConnectLink request")
+)
+
 // ApiKeySvc errors
 var (
 	ErrFailedToCreateApiKeysCreateRequest = errors.New("[ERROR]: Failed to create ApiKeys.Create request")
