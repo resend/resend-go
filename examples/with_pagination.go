@@ -101,15 +101,4 @@ func withPaginationExample() {
 			fmt.Printf("  - %s (ID: %s)\n", broadcast.Name, broadcast.Id)
 		}
 	}
-
-	// Iterate every domain with the auto-pager (requests pages of 100 by default)
-	fmt.Println("\n=== List all domains with ListAll ===")
-
-	for domain, err := range client.Domains.ListAllWithContext(ctx, nil) {
-		if err != nil {
-			log.Printf("Error listing domains: %v", err)
-			break
-		}
-		fmt.Printf("  - %s (ID: %s)\n", domain.Name, domain.Id)
-	}
 }

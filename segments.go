@@ -3,7 +3,6 @@ package resend
 import (
 	"context"
 	"errors"
-	"iter"
 	"net/http"
 )
 
@@ -13,8 +12,6 @@ type SegmentsSvc interface {
 	ListWithOptions(ctx context.Context, options *ListOptions) (ListSegmentsResponse, error)
 	ListWithContext(ctx context.Context) (ListSegmentsResponse, error)
 	List() (ListSegmentsResponse, error)
-	ListAllWithContext(ctx context.Context, options *ListOptions) iter.Seq2[Segment, error]
-	ListAll(options *ListOptions) iter.Seq2[Segment, error]
 	GetWithContext(ctx context.Context, segmentId string) (Segment, error)
 	Get(segmentId string) (Segment, error)
 	UpdateWithContext(ctx context.Context, segmentId string, params *UpdateSegmentRequest) (UpdateSegmentResponse, error)
@@ -121,8 +118,8 @@ func (s *SegmentsSvcImpl) ListWithOptions(ctx context.Context, options *ListOpti
 // ListWithContext returns the list of all segments
 // https://resend.com/docs/api-reference/segments/list-segments
 //
-// From March 9, 2027, without a limit this returns only the first 100 items (check HasMore).
-// Use ListWithOptions with a Limit and page with After, or ListAllWithContext to fetch every item.
+// From March 9, 2027, this returns only the first 100 items (check HasMore) instead of every item.
+// Use ListWithOptions with a Limit and page with After.
 // See https://resend.com/docs/api-reference/pagination
 func (s *SegmentsSvcImpl) ListWithContext(ctx context.Context) (ListSegmentsResponse, error) {
 	return s.ListWithOptions(ctx, nil)
@@ -131,31 +128,11 @@ func (s *SegmentsSvcImpl) ListWithContext(ctx context.Context) (ListSegmentsResp
 // List returns the list of all segments
 // https://resend.com/docs/api-reference/segments/list-segments
 //
-// From March 9, 2027, without a limit this returns only the first 100 items (check HasMore).
-// Use ListWithOptions with a Limit and page with After, or ListAll to fetch every item.
+// From March 9, 2027, this returns only the first 100 items (check HasMore) instead of every item.
+// Use ListWithOptions with a Limit and page with After.
 // See https://resend.com/docs/api-reference/pagination
 func (s *SegmentsSvcImpl) List() (ListSegmentsResponse, error) {
 	return s.ListWithContext(context.Background())
-}
-
-// ListAllWithContext returns an iterator over every segment, fetching pages of
-// options.Limit items (100 by default) until there are no more. options.After and
-// options.Before are ignored. If a request fails, the error is yielded and iteration stops.
-// https://resend.com/docs/api-reference/pagination
-func (s *SegmentsSvcImpl) ListAllWithContext(ctx context.Context, options *ListOptions) iter.Seq2[Segment, error] {
-	return listAll(ctx, listAllLimit(options),
-		func(ctx context.Context, opts *ListOptions) ([]Segment, bool, error) {
-			resp, err := s.ListWithOptions(ctx, opts)
-			return resp.Data, resp.HasMore, err
-		},
-		func(seg Segment) string { return seg.Id },
-	)
-}
-
-// ListAll returns an iterator over every segment.
-// See ListAllWithContext.
-func (s *SegmentsSvcImpl) ListAll(options *ListOptions) iter.Seq2[Segment, error] {
-	return s.ListAllWithContext(context.Background(), options)
 }
 
 // RemoveWithContext removes a given segment by id

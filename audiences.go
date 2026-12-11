@@ -2,7 +2,6 @@ package resend
 
 import (
 	"context"
-	"iter"
 )
 
 // Deprecated: Use SegmentsSvc instead. Audiences have been renamed to Segments.
@@ -13,8 +12,6 @@ type AudiencesSvc interface {
 	ListWithOptions(ctx context.Context, options *ListOptions) (ListAudiencesResponse, error)
 	ListWithContext(ctx context.Context) (ListAudiencesResponse, error)
 	List() (ListAudiencesResponse, error)
-	ListAllWithContext(ctx context.Context, options *ListOptions) iter.Seq2[Audience, error]
-	ListAll(options *ListOptions) iter.Seq2[Audience, error]
 	GetWithContext(ctx context.Context, audienceId string) (Audience, error)
 	Get(audienceId string) (Audience, error)
 	RemoveWithContext(ctx context.Context, audienceId string) (RemoveAudienceResponse, error)
@@ -65,8 +62,9 @@ func (s *AudiencesSvcImpl) ListWithOptions(ctx context.Context, options *ListOpt
 }
 
 // ListWithContext returns the list of all audiences
-// From March 9, 2027, without a limit this returns only the first 100 items.
-// Use Segments.ListAllWithContext to fetch every item.
+// From March 9, 2027, this returns only the first 100 items instead of every item.
+// Use Segments.ListWithOptions with a Limit and page with After.
+//
 // Deprecated: Use Segments.ListWithContext instead
 // https://resend.com/docs/api-reference/segments/list-segments
 func (s *AudiencesSvcImpl) ListWithContext(ctx context.Context) (ListAudiencesResponse, error) {
@@ -74,26 +72,13 @@ func (s *AudiencesSvcImpl) ListWithContext(ctx context.Context) (ListAudiencesRe
 }
 
 // List returns the list of all audiences
-// From March 9, 2027, without a limit this returns only the first 100 items.
-// Use Segments.ListAll to fetch every item.
+// From March 9, 2027, this returns only the first 100 items instead of every item.
+// Use Segments.ListWithOptions with a Limit and page with After.
+//
 // Deprecated: Use Segments.List instead
 // https://resend.com/docs/api-reference/segments/list-segments
 func (s *AudiencesSvcImpl) List() (ListAudiencesResponse, error) {
 	return s.segments.List()
-}
-
-// ListAllWithContext returns an iterator over every audience
-// Deprecated: Use Segments.ListAllWithContext instead
-// https://resend.com/docs/api-reference/pagination
-func (s *AudiencesSvcImpl) ListAllWithContext(ctx context.Context, options *ListOptions) iter.Seq2[Audience, error] {
-	return s.segments.ListAllWithContext(ctx, options)
-}
-
-// ListAll returns an iterator over every audience
-// Deprecated: Use Segments.ListAll instead
-// https://resend.com/docs/api-reference/pagination
-func (s *AudiencesSvcImpl) ListAll(options *ListOptions) iter.Seq2[Audience, error] {
-	return s.segments.ListAll(options)
 }
 
 // RemoveWithContext removes a given audience by id

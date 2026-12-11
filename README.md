@@ -61,22 +61,32 @@ You can view all the examples in the [examples folder](https://github.com/resend
 Pass `Limit` (1-100) when listing and page with `After`. From March 9, 2027, calling the API keys,
 audiences, broadcasts, domains, segments, and segment/audience contacts list endpoints without
 `limit` returns only the first 100 items (check `HasMore`) instead of every item. This affects
-`List()` and `ListWithContext(ctx)` on those services.
+`List()` and `ListWithContext(ctx)` on those services, and `Contacts.List` / `Contacts.ListWithContext`
+when `Limit` is not set.
 
 ```go
 limit := 50
 page, err := client.Domains.ListWithOptions(ctx, &resend.ListOptions{Limit: &limit})
 ```
 
-To fetch every item, use the `ListAll` / `ListAllWithContext` iterators (Go 1.23+). They request
-pages of 100 by default and follow the `after` cursor until there are no more:
+To fetch every item, page with `After` until `HasMore` is false:
 
 ```go
-for domain, err := range client.Domains.ListAll(nil) {
+limit := 100
+opts := &resend.ListOptions{Limit: &limit}
+var domains []resend.Domain
+
+for {
+    page, err := client.Domains.ListWithOptions(ctx, opts)
     if err != nil {
         return err
     }
-    fmt.Println(domain.Name)
+    domains = append(domains, page.Data...)
+    if !page.HasMore {
+        break
+    }
+    after := page.Data[len(page.Data)-1].Id
+    opts.After = &after
 }
 ```
 

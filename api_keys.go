@@ -2,7 +2,6 @@ package resend
 
 import (
 	"context"
-	"iter"
 	"net/http"
 )
 
@@ -45,8 +44,6 @@ type ApiKeysSvc interface {
 	ListWithOptions(ctx context.Context, options *ListOptions) (ListApiKeysResponse, error)
 	ListWithContext(ctx context.Context) (ListApiKeysResponse, error)
 	List() (ListApiKeysResponse, error)
-	ListAllWithContext(ctx context.Context, options *ListOptions) iter.Seq2[ApiKey, error]
-	ListAll(options *ListOptions) iter.Seq2[ApiKey, error]
 	RemoveWithContext(ctx context.Context, apiKeyId string) (bool, error)
 	Remove(apiKeyId string) (bool, error)
 	UpdateWithContext(ctx context.Context, apiKeyId string, params *UpdateApiKeyRequest) (UpdateApiKeyResponse, error)
@@ -113,8 +110,8 @@ func (s *ApiKeysSvcImpl) ListWithOptions(ctx context.Context, options *ListOptio
 // ListWithContext list all API Keys in the project
 // https://resend.com/docs/api-reference/api-keys/list-api-keys
 //
-// From March 9, 2027, without a limit this returns only the first 100 items (check HasMore).
-// Use ListWithOptions with a Limit and page with After, or ListAllWithContext to fetch every item.
+// From March 9, 2027, this returns only the first 100 items (check HasMore) instead of every item.
+// Use ListWithOptions with a Limit and page with After.
 // See https://resend.com/docs/api-reference/pagination
 func (s *ApiKeysSvcImpl) ListWithContext(ctx context.Context) (ListApiKeysResponse, error) {
 	return s.ListWithOptions(ctx, nil)
@@ -122,31 +119,11 @@ func (s *ApiKeysSvcImpl) ListWithContext(ctx context.Context) (ListApiKeysRespon
 
 // List all API Keys in the project
 //
-// From March 9, 2027, without a limit this returns only the first 100 items (check HasMore).
-// Use ListWithOptions with a Limit and page with After, or ListAll to fetch every item.
+// From March 9, 2027, this returns only the first 100 items (check HasMore) instead of every item.
+// Use ListWithOptions with a Limit and page with After.
 // See https://resend.com/docs/api-reference/pagination
 func (s *ApiKeysSvcImpl) List() (ListApiKeysResponse, error) {
 	return s.ListWithContext(context.Background())
-}
-
-// ListAllWithContext returns an iterator over every API Key in the project, fetching pages
-// of options.Limit items (100 by default) until there are no more. options.After and
-// options.Before are ignored. If a request fails, the error is yielded and iteration stops.
-// https://resend.com/docs/api-reference/pagination
-func (s *ApiKeysSvcImpl) ListAllWithContext(ctx context.Context, options *ListOptions) iter.Seq2[ApiKey, error] {
-	return listAll(ctx, listAllLimit(options),
-		func(ctx context.Context, opts *ListOptions) ([]ApiKey, bool, error) {
-			resp, err := s.ListWithOptions(ctx, opts)
-			return resp.Data, resp.HasMore, err
-		},
-		func(k ApiKey) string { return k.Id },
-	)
-}
-
-// ListAll returns an iterator over every API Key in the project.
-// See ListAllWithContext.
-func (s *ApiKeysSvcImpl) ListAll(options *ListOptions) iter.Seq2[ApiKey, error] {
-	return s.ListAllWithContext(context.Background(), options)
 }
 
 // RemoveWithContext deletes a given api key by id

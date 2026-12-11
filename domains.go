@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"iter"
 	"net/http"
 )
 
@@ -54,8 +53,6 @@ type DomainsSvc interface {
 	ListWithOptions(ctx context.Context, options *ListOptions) (ListDomainsResponse, error)
 	ListWithContext(ctx context.Context) (ListDomainsResponse, error)
 	List() (ListDomainsResponse, error)
-	ListAllWithContext(ctx context.Context, options *ListOptions) iter.Seq2[Domain, error]
-	ListAll(options *ListOptions) iter.Seq2[Domain, error]
 	GetWithContext(ctx context.Context, domainId string) (Domain, error)
 	Get(domainId string) (Domain, error)
 	RemoveWithContext(ctx context.Context, domainId string) (bool, error)
@@ -312,8 +309,8 @@ func (s *DomainsSvcImpl) ListWithOptions(ctx context.Context, options *ListOptio
 // ListWithContext returns the list of all domains
 // https://resend.com/docs/api-reference/domains/list-domains
 //
-// From March 9, 2027, without a limit this returns only the first 100 items (check HasMore).
-// Use ListWithOptions with a Limit and page with After, or ListAllWithContext to fetch every item.
+// From March 9, 2027, this returns only the first 100 items (check HasMore) instead of every item.
+// Use ListWithOptions with a Limit and page with After.
 // See https://resend.com/docs/api-reference/pagination
 func (s *DomainsSvcImpl) ListWithContext(ctx context.Context) (ListDomainsResponse, error) {
 	return s.ListWithOptions(ctx, nil)
@@ -322,31 +319,11 @@ func (s *DomainsSvcImpl) ListWithContext(ctx context.Context) (ListDomainsRespon
 // List returns the list of all domains
 // https://resend.com/docs/api-reference/domains/list-domains
 //
-// From March 9, 2027, without a limit this returns only the first 100 items (check HasMore).
-// Use ListWithOptions with a Limit and page with After, or ListAll to fetch every item.
+// From March 9, 2027, this returns only the first 100 items (check HasMore) instead of every item.
+// Use ListWithOptions with a Limit and page with After.
 // See https://resend.com/docs/api-reference/pagination
 func (s *DomainsSvcImpl) List() (ListDomainsResponse, error) {
 	return s.ListWithContext(context.Background())
-}
-
-// ListAllWithContext returns an iterator over every domain, fetching pages of
-// options.Limit items (100 by default) until there are no more. options.After and
-// options.Before are ignored. If a request fails, the error is yielded and iteration stops.
-// https://resend.com/docs/api-reference/pagination
-func (s *DomainsSvcImpl) ListAllWithContext(ctx context.Context, options *ListOptions) iter.Seq2[Domain, error] {
-	return listAll(ctx, listAllLimit(options),
-		func(ctx context.Context, opts *ListOptions) ([]Domain, bool, error) {
-			resp, err := s.ListWithOptions(ctx, opts)
-			return resp.Data, resp.HasMore, err
-		},
-		func(d Domain) string { return d.Id },
-	)
-}
-
-// ListAll returns an iterator over every domain.
-// See ListAllWithContext.
-func (s *DomainsSvcImpl) ListAll(options *ListOptions) iter.Seq2[Domain, error] {
-	return s.ListAllWithContext(context.Background(), options)
 }
 
 // RemoveWithContext removes a given domain entry by id
