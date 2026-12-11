@@ -70,6 +70,20 @@ func domainsExample() {
 	}
 	fmt.Printf("You have %d domains in your project\n", len(domains.Data))
 
+	// Get Domain Connect link
+	connectLink, err := client.Domains.GetConnectLinkWithContext(ctx, domain.Id)
+	if err != nil {
+		panic(err)
+	}
+	if connectLink.Supported {
+		fmt.Println("DNS provider: " + connectLink.DnsProvider)
+		for _, link := range connectLink.Links {
+			fmt.Println(link.Purpose + ": " + link.Url)
+		}
+	} else {
+		fmt.Println("Domain Connect is not supported for this domain's DNS provider")
+	}
+
 	// Verify
 	verified, err := client.Domains.VerifyWithContext(ctx, domain.Id)
 	if err != nil {
