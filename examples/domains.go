@@ -64,11 +64,12 @@ func domainsExample() {
 	fmt.Printf("%v\n", updated)
 
 	// List
-	domains, err := client.Domains.ListWithContext(ctx)
+	limit := 100
+	domains, err := client.Domains.ListWithOptions(ctx, &resend.ListOptions{Limit: &limit})
 	if err != nil {
 		panic(err)
 	}
-	fmt.Printf("You have %d domains in your project\n", len(domains.Data))
+	fmt.Printf("First page: %d domains (more: %v)\n", len(domains.Data), domains.HasMore)
 
 	// Verify
 	verified, err := client.Domains.VerifyWithContext(ctx, domain.Id)

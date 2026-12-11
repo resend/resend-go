@@ -308,12 +308,20 @@ func (s *DomainsSvcImpl) ListWithOptions(ctx context.Context, options *ListOptio
 
 // ListWithContext returns the list of all domains
 // https://resend.com/docs/api-reference/domains/list-domains
+//
+// From March 9, 2027, this returns only the first 100 items (check HasMore) instead of every item.
+// Use ListWithOptions with a Limit and page with After.
+// See https://resend.com/docs/api-reference/pagination
 func (s *DomainsSvcImpl) ListWithContext(ctx context.Context) (ListDomainsResponse, error) {
 	return s.ListWithOptions(ctx, nil)
 }
 
 // List returns the list of all domains
 // https://resend.com/docs/api-reference/domains/list-domains
+//
+// From March 9, 2027, this returns only the first 100 items (check HasMore) instead of every item.
+// Use ListWithOptions with a Limit and page with After.
+// See https://resend.com/docs/api-reference/pagination
 func (s *DomainsSvcImpl) List() (ListDomainsResponse, error) {
 	return s.ListWithContext(context.Background())
 }

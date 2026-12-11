@@ -194,6 +194,10 @@ func (s *ContactsSvcImpl) CreateWithContext(ctx context.Context, params *CreateC
 // If options.AudienceId is set (legacy), lists contacts in that audience.
 // Otherwise lists global contacts.
 // https://resend.com/docs/api-reference/contacts/list-contacts
+//
+// From March 9, 2027, listing the contacts of a segment or audience without options.Limit
+// returns only the first 100 items (check HasMore) instead of every item. Pass Limit and
+// page with After. See https://resend.com/docs/api-reference/pagination
 func (s *ContactsSvcImpl) List(options *ListContactsOptions) (ListContactsResponse, error) {
 	return s.ListWithContext(context.Background(), options)
 }
@@ -203,6 +207,10 @@ func (s *ContactsSvcImpl) List(options *ListContactsOptions) (ListContactsRespon
 // If options.AudienceId is set (legacy), lists contacts in that audience.
 // Otherwise lists global contacts.
 // https://resend.com/docs/api-reference/contacts/list-contacts
+//
+// From March 9, 2027, listing the contacts of a segment or audience without options.Limit
+// returns only the first 100 items (check HasMore) instead of every item. Pass Limit and
+// page with After. See https://resend.com/docs/api-reference/pagination
 func (s *ContactsSvcImpl) ListWithContext(ctx context.Context, options *ListContactsOptions) (ListContactsResponse, error) {
 	if options == nil {
 		options = &ListContactsOptions{}

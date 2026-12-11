@@ -62,6 +62,9 @@ func (s *AudiencesSvcImpl) ListWithOptions(ctx context.Context, options *ListOpt
 }
 
 // ListWithContext returns the list of all audiences
+// From March 9, 2027, this returns only the first 100 items instead of every item.
+// Use Segments.ListWithOptions with a Limit and page with After.
+//
 // Deprecated: Use Segments.ListWithContext instead
 // https://resend.com/docs/api-reference/segments/list-segments
 func (s *AudiencesSvcImpl) ListWithContext(ctx context.Context) (ListAudiencesResponse, error) {
@@ -69,6 +72,9 @@ func (s *AudiencesSvcImpl) ListWithContext(ctx context.Context) (ListAudiencesRe
 }
 
 // List returns the list of all audiences
+// From March 9, 2027, this returns only the first 100 items instead of every item.
+// Use Segments.ListWithOptions with a Limit and page with After.
+//
 // Deprecated: Use Segments.List instead
 // https://resend.com/docs/api-reference/segments/list-segments
 func (s *AudiencesSvcImpl) List() (ListAudiencesResponse, error) {

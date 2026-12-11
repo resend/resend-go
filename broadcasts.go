@@ -490,11 +490,19 @@ func (s *BroadcastsSvcImpl) ListWithOptions(ctx context.Context, options *ListOp
 
 // ListWithContext returns the list of all broadcasts
 // https://resend.com/docs/api-reference/broadcasts/list-broadcasts
+//
+// From March 9, 2027, this returns only the first 100 items (check HasMore) instead of every item.
+// Use ListWithOptions with a Limit and page with After.
+// See https://resend.com/docs/api-reference/pagination
 func (s *BroadcastsSvcImpl) ListWithContext(ctx context.Context) (ListBroadcastsResponse, error) {
 	return s.ListWithOptions(ctx, nil)
 }
 
 // List returns the list of all broadcasts
+//
+// From March 9, 2027, this returns only the first 100 items (check HasMore) instead of every item.
+// Use ListWithOptions with a Limit and page with After.
+// See https://resend.com/docs/api-reference/pagination
 func (s *BroadcastsSvcImpl) List() (ListBroadcastsResponse, error) {
 	return s.ListWithContext(context.Background())
 }
