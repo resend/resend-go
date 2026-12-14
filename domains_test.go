@@ -371,6 +371,103 @@ func TestGetDomain(t *testing.T) {
 	assert.Equal(t, domain.Records[0].Name, "bounces")
 }
 
+func TestGetDomainConnectLinkSupported(t *testing.T) {
+	setup()
+	defer teardown()
+
+	mux.HandleFunc("/domains/d91cd9bd-1176-453e-8fc1-35364d380206/connect-link", func(w http.ResponseWriter, r *http.Request) {
+		testMethod(t, r, http.MethodGet)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+
+		fmt.Fprint(w, `{
+			"object": "connect_link",
+			"supported": true,
+			"dns_provider": "cloudflare",
+			"links": [
+				{
+					"purpose": "mail",
+					"url": "https://dash.cloudflare.com/domainconnect/v2/domainTemplates/providers/resend.com/services/mail/apply?domain=example.com"
+				},
+				{
+					"purpose": "tracking",
+					"url": "https://dash.cloudflare.com/domainconnect/v2/domainTemplates/providers/resend.com/services/tracking/apply?domain=example.com"
+				}
+			]
+		}`)
+	})
+
+	link, err := client.Domains.GetConnectLink("d91cd9bd-1176-453e-8fc1-35364d380206")
+	if err != nil {
+		t.Fatalf("Domains.GetConnectLink returned error: %v", err)
+	}
+
+	assert.Equal(t, GetDomainConnectLinkResponse{
+		Object:      "connect_link",
+		Supported:   true,
+		DnsProvider: "cloudflare",
+		Links: []DomainConnectLink{
+			{
+				Purpose: DomainConnectLinkPurposeMail,
+				Url:     "https://dash.cloudflare.com/domainconnect/v2/domainTemplates/providers/resend.com/services/mail/apply?domain=example.com",
+			},
+			{
+				Purpose: DomainConnectLinkPurposeTracking,
+				Url:     "https://dash.cloudflare.com/domainconnect/v2/domainTemplates/providers/resend.com/services/tracking/apply?domain=example.com",
+			},
+		},
+	}, link)
+}
+
+func TestGetDomainConnectLinkNotSupported(t *testing.T) {
+	setup()
+	defer teardown()
+
+	mux.HandleFunc("/domains/d91cd9bd-1176-453e-8fc1-35364d380206/connect-link", func(w http.ResponseWriter, r *http.Request) {
+		testMethod(t, r, http.MethodGet)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+
+		fmt.Fprint(w, `{
+			"object": "connect_link",
+			"supported": false
+		}`)
+	})
+
+	link, err := client.Domains.GetConnectLinkWithContext(context.Background(), "d91cd9bd-1176-453e-8fc1-35364d380206")
+	if err != nil {
+		t.Fatalf("Domains.GetConnectLinkWithContext returned error: %v", err)
+	}
+
+	assert.Equal(t, GetDomainConnectLinkResponse{Object: "connect_link", Supported: false}, link)
+}
+
+func TestGetDomainConnectLinkNotFound(t *testing.T) {
+	setup()
+	defer teardown()
+
+	mux.HandleFunc("/domains/missing/connect-link", func(w http.ResponseWriter, r *http.Request) {
+		testMethod(t, r, http.MethodGet)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusNotFound)
+
+		fmt.Fprint(w, `{
+			"statusCode": 404,
+			"name": "not_found",
+			"message": "Domain not found"
+		}`)
+	})
+
+	link, err := client.Domains.GetConnectLink("missing")
+
+	var resendErr *ResendError
+	if assert.ErrorAs(t, err, &resendErr) {
+		assert.Equal(t, http.StatusNotFound, resendErr.StatusCode)
+		assert.Equal(t, "not_found", resendErr.Name)
+	}
+	assert.Equal(t, GetDomainConnectLinkResponse{}, link)
+}
+
 func TestGetDomainDeserializesCapabilities(t *testing.T) {
 	setup()
 	defer teardown()

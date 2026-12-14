@@ -55,6 +55,8 @@ type DomainsSvc interface {
 	List() (ListDomainsResponse, error)
 	GetWithContext(ctx context.Context, domainId string) (Domain, error)
 	Get(domainId string) (Domain, error)
+	GetConnectLinkWithContext(ctx context.Context, domainId string) (GetDomainConnectLinkResponse, error)
+	GetConnectLink(domainId string) (GetDomainConnectLinkResponse, error)
 	RemoveWithContext(ctx context.Context, domainId string) (bool, error)
 	Remove(domainId string) (bool, error)
 	UpdateWithContext(ctx context.Context, domainId string, params *UpdateDomainRequest) (Domain, error)
@@ -159,6 +161,27 @@ type Domain struct {
 	ClickTracking     bool                `json:"click_tracking,omitempty"`
 	TrackingSubdomain string              `json:"tracking_subdomain,omitempty"`
 	Capabilities      *DomainCapabilities `json:"capabilities,omitempty"`
+}
+
+type DomainConnectLinkPurpose = string
+
+const (
+	DomainConnectLinkPurposeMail     DomainConnectLinkPurpose = "mail"
+	DomainConnectLinkPurposeTracking DomainConnectLinkPurpose = "tracking"
+)
+
+type DomainConnectLink struct {
+	Purpose DomainConnectLinkPurpose `json:"purpose"`
+	Url     string                   `json:"url"`
+}
+
+// GetDomainConnectLinkResponse is returned by Domains.GetConnectLink.
+// DnsProvider and Links are only set when Supported is true.
+type GetDomainConnectLinkResponse struct {
+	Object      string              `json:"object"`
+	Supported   bool                `json:"supported"`
+	DnsProvider string              `json:"dns_provider,omitempty"`
+	Links       []DomainConnectLink `json:"links,omitempty"`
 }
 
 type Record struct {
@@ -372,4 +395,31 @@ func (s *DomainsSvcImpl) GetWithContext(ctx context.Context, domainId string) (D
 // https://resend.com/docs/api-reference/domains/get-domain
 func (s *DomainsSvcImpl) Get(domainId string) (Domain, error) {
 	return s.GetWithContext(context.Background(), domainId)
+}
+
+// GetConnectLinkWithContext retrieves the Domain Connect links that set up the
+// domain's DNS records at its DNS provider, when the provider supports it
+// https://resend.com/docs/api-reference/domains/get-domain-connect-link
+func (s *DomainsSvcImpl) GetConnectLinkWithContext(ctx context.Context, domainId string) (GetDomainConnectLinkResponse, error) {
+	path := "domains/" + domainId + "/connect-link"
+
+	req, err := s.client.NewRequest(ctx, http.MethodGet, path, nil)
+	if err != nil {
+		return GetDomainConnectLinkResponse{}, ErrFailedToCreateDomainsGetConnectLinkRequest
+	}
+
+	link := new(GetDomainConnectLinkResponse)
+	_, err = s.client.Perform(req, link)
+	if err != nil {
+		return GetDomainConnectLinkResponse{}, err
+	}
+
+	return *link, nil
+}
+
+// GetConnectLink retrieves the Domain Connect links that set up the domain's
+// DNS records at its DNS provider, when the provider supports it
+// https://resend.com/docs/api-reference/domains/get-domain-connect-link
+func (s *DomainsSvcImpl) GetConnectLink(domainId string) (GetDomainConnectLinkResponse, error) {
+	return s.GetConnectLinkWithContext(context.Background(), domainId)
 }
