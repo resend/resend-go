@@ -110,7 +110,7 @@ func (s *ApiKeysSvcImpl) ListWithOptions(ctx context.Context, options *ListOptio
 // ListWithContext list all API Keys in the project
 // https://resend.com/docs/api-reference/api-keys/list-api-keys
 //
-// From March 9, 2027, this returns only the first 100 items (check HasMore) instead of every item.
+// From March 9, 2027, this returns only the first 20 items (check HasMore) instead of every item.
 // Use ListWithOptions with a Limit and page with After.
 // See https://resend.com/docs/api-reference/pagination
 func (s *ApiKeysSvcImpl) ListWithContext(ctx context.Context) (ListApiKeysResponse, error) {
@@ -119,7 +119,7 @@ func (s *ApiKeysSvcImpl) ListWithContext(ctx context.Context) (ListApiKeysRespon
 
 // List all API Keys in the project
 //
-// From March 9, 2027, this returns only the first 100 items (check HasMore) instead of every item.
+// From March 9, 2027, this returns only the first 20 items (check HasMore) instead of every item.
 // Use ListWithOptions with a Limit and page with After.
 // See https://resend.com/docs/api-reference/pagination
 func (s *ApiKeysSvcImpl) List() (ListApiKeysResponse, error) {

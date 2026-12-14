@@ -60,7 +60,7 @@ You can view all the examples in the [examples folder](https://github.com/resend
 
 Pass `Limit` (1-100) when listing and page with `After`. From March 9, 2027, calling the API keys,
 audiences, broadcasts, domains, segments, and segment/audience contacts list endpoints without
-`limit` returns only the first 100 items (check `HasMore`) instead of every item. This affects
+`limit` returns only the first 20 items (check `HasMore`) instead of every item. This affects
 `List()` and `ListWithContext(ctx)` on those services, and `Contacts.List` / `Contacts.ListWithContext`
 when `Limit` is not set.
 

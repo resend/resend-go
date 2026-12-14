@@ -118,7 +118,7 @@ func (s *SegmentsSvcImpl) ListWithOptions(ctx context.Context, options *ListOpti
 // ListWithContext returns the list of all segments
 // https://resend.com/docs/api-reference/segments/list-segments
 //
-// From March 9, 2027, this returns only the first 100 items (check HasMore) instead of every item.
+// From March 9, 2027, this returns only the first 20 items (check HasMore) instead of every item.
 // Use ListWithOptions with a Limit and page with After.
 // See https://resend.com/docs/api-reference/pagination
 func (s *SegmentsSvcImpl) ListWithContext(ctx context.Context) (ListSegmentsResponse, error) {
@@ -128,7 +128,7 @@ func (s *SegmentsSvcImpl) ListWithContext(ctx context.Context) (ListSegmentsResp
 // List returns the list of all segments
 // https://resend.com/docs/api-reference/segments/list-segments
 //
-// From March 9, 2027, this returns only the first 100 items (check HasMore) instead of every item.
+// From March 9, 2027, this returns only the first 20 items (check HasMore) instead of every item.
 // Use ListWithOptions with a Limit and page with After.
 // See https://resend.com/docs/api-reference/pagination
 func (s *SegmentsSvcImpl) List() (ListSegmentsResponse, error) {
