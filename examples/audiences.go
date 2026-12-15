@@ -36,11 +36,12 @@ func audiencesExample() {
 	fmt.Printf("\nRetrieved audience: %v\n", retrievedAudience)
 
 	// List
-	audiences, err := client.Audiences.ListWithContext(ctx)
+	limit := 100
+	audiences, err := client.Audiences.ListWithOptions(ctx, &resend.ListOptions{Limit: &limit})
 	if err != nil {
 		panic(err)
 	}
-	fmt.Printf("You have %d audiences in your project\n", len(audiences.Data))
+	fmt.Printf("First page: %d audiences (more: %v)\n", len(audiences.Data), audiences.HasMore)
 
 	// Remove
 	removed, err := client.Audiences.RemoveWithContext(ctx, audience.Id)
