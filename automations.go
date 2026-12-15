@@ -35,7 +35,43 @@ const (
 	AutomationStepTypeContactUpdate AutomationStepType = "contact_update"
 	AutomationStepTypeContactDelete AutomationStepType = "contact_delete"
 	AutomationStepTypeAddToSegment  AutomationStepType = "add_to_segment"
+	AutomationStepTypeSkipRepeats   AutomationStepType = "skip_repeats"
 )
+
+type SkipRepeatsMode = string
+
+const (
+	// SkipRepeatsModeAlways lets a contact through once. The block lasts until the
+	// contact stops reaching the step for 180 days.
+	SkipRepeatsModeAlways SkipRepeatsMode = "always"
+	// SkipRepeatsModeFor lets a contact through once per Duration window.
+	SkipRepeatsModeFor SkipRepeatsMode = "for"
+)
+
+// SkipRepeatsStepConfig is the config of a skip_repeats step.
+// Duration is required when Skip is SkipRepeatsModeFor and must be empty otherwise.
+// It uses the same human-readable format as the delay step (e.g. "7 days"),
+// between 1 hour and 90 days.
+type SkipRepeatsStepConfig struct {
+	Skip     SkipRepeatsMode `json:"skip"`
+	Duration string          `json:"duration,omitempty"`
+}
+
+// ToMap converts the config into the map used by AutomationStep.Config.
+func (c SkipRepeatsStepConfig) ToMap() map[string]any {
+	config := map[string]any{"skip": c.Skip}
+	if c.Duration != "" {
+		config["duration"] = c.Duration
+	}
+	return config
+}
+
+// ParseSkipRepeatsStepConfig reads a skip_repeats config from AutomationStepResponse.Config.
+func ParseSkipRepeatsStepConfig(config map[string]any) SkipRepeatsStepConfig {
+	skip, _ := config["skip"].(string)
+	duration, _ := config["duration"].(string)
+	return SkipRepeatsStepConfig{Skip: skip, Duration: duration}
+}
 
 type AutomationConnectionType = string
 

@@ -174,6 +174,16 @@ func automationsExample() {
 				},
 			},
 			{
+				// skip_repeats lets each contact through once per window.
+				// Use resend.SkipRepeatsModeAlways (no duration) to let each contact through only once.
+				Key:  "skip_1",
+				Type: resend.AutomationStepTypeSkipRepeats,
+				Config: resend.SkipRepeatsStepConfig{
+					Skip:     resend.SkipRepeatsModeFor,
+					Duration: "7 days",
+				}.ToMap(),
+			},
+			{
 				Key:  "delay_1",
 				Type: resend.AutomationStepTypeDelay,
 				Config: map[string]any{
@@ -199,7 +209,8 @@ func automationsExample() {
 			},
 		},
 		Connections: []resend.AutomationConnection{
-			{From: "trigger_1", To: "delay_1"},
+			{From: "trigger_1", To: "skip_1"},
+			{From: "skip_1", To: "delay_1"},
 			{From: "delay_1", To: "wait_1"},
 			{From: "wait_1", To: "send_1", Type: resend.AutomationConnectionTypeEventReceived},
 			{From: "wait_1", To: "send_1", Type: resend.AutomationConnectionTypeTimeout},

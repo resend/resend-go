@@ -2,6 +2,7 @@ package resend
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"testing"
@@ -422,4 +423,91 @@ func TestGetAutomationRun(t *testing.T) {
 	assert.Equal(t, "completed", resp.Steps[0].Status)
 	assert.Equal(t, "send_1", resp.Steps[1].Key)
 	assert.Equal(t, AutomationStepTypeSendEmail, resp.Steps[1].Type)
+}
+
+func TestCreateAutomationWithSkipRepeats(t *testing.T) {
+	setup()
+	defer teardown()
+
+	mux.HandleFunc("/automations", func(w http.ResponseWriter, r *http.Request) {
+		testMethod(t, r, http.MethodPost)
+
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Fatalf("failed to decode request body: %v", err)
+		}
+		steps := body["steps"].([]any)
+		always := steps[1].(map[string]any)
+		assert.Equal(t, "skip_repeats", always["type"])
+		assert.Equal(t, map[string]any{"skip": "always"}, always["config"])
+		window := steps[2].(map[string]any)
+		assert.Equal(t, "skip_repeats", window["type"])
+		assert.Equal(t, map[string]any{"skip": "for", "duration": "30 days"}, window["config"])
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		fmt.Fprint(w, `{"object":"automation","id":"aut_789"}`)
+	})
+
+	resp, err := client.Automations.Create(&CreateAutomationRequest{
+		Name: "Welcome",
+		Steps: []AutomationStep{
+			{Key: "trigger", Type: AutomationStepTypeTrigger, Config: map[string]any{"event_name": "user.created"}},
+			{Key: "once_ever", Type: AutomationStepTypeSkipRepeats, Config: SkipRepeatsStepConfig{
+				Skip: SkipRepeatsModeAlways,
+			}.ToMap()},
+			{Key: "once", Type: AutomationStepTypeSkipRepeats, Config: SkipRepeatsStepConfig{
+				Skip:     SkipRepeatsModeFor,
+				Duration: "30 days",
+			}.ToMap()},
+			{Key: "welcome", Type: AutomationStepTypeSendEmail, Config: map[string]any{"template": map[string]any{"id": "tmpl_123"}}},
+		},
+		Connections: []AutomationConnection{
+			{From: "trigger", To: "once_ever"},
+			{From: "once_ever", To: "once"},
+			{From: "once", To: "welcome"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("Automations.Create returned error: %v", err)
+	}
+	assert.Equal(t, "aut_789", resp.Id)
+}
+
+func TestGetAutomationWithSkipRepeats(t *testing.T) {
+	setup()
+	defer teardown()
+
+	mux.HandleFunc("/automations/aut_789", func(w http.ResponseWriter, r *http.Request) {
+		testMethod(t, r, http.MethodGet)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		fmt.Fprint(w, `{
+			"object": "automation",
+			"id": "aut_789",
+			"name": "Welcome",
+			"status": "enabled",
+			"created_at": "2026-12-01 00:00:00+00",
+			"updated_at": "2026-12-01 00:00:00+00",
+			"steps": [
+				{"key": "trigger", "type": "trigger", "config": {"event_name": "user.created"}},
+				{"key": "once_ever", "type": "skip_repeats", "config": {"skip": "always"}},
+				{"key": "once", "type": "skip_repeats", "config": {"skip": "for", "duration": "30 days"}}
+			],
+			"connections": [
+				{"from": "trigger", "to": "once_ever", "type": "default"},
+				{"from": "once_ever", "to": "once", "type": "default"}
+			]
+		}`)
+	})
+
+	resp, err := client.Automations.Get("aut_789")
+	if err != nil {
+		t.Fatalf("Automations.Get returned error: %v", err)
+	}
+	assert.Equal(t, AutomationStepTypeSkipRepeats, resp.Steps[1].Type)
+	assert.Equal(t, SkipRepeatsStepConfig{Skip: SkipRepeatsModeAlways}, ParseSkipRepeatsStepConfig(resp.Steps[1].Config))
+	assert.Equal(t, AutomationStepTypeSkipRepeats, resp.Steps[2].Type)
+	assert.Equal(t, SkipRepeatsStepConfig{Skip: SkipRepeatsModeFor, Duration: "30 days"}, ParseSkipRepeatsStepConfig(resp.Steps[2].Config))
+	assert.Equal(t, AutomationConnectionTypeDefault, resp.Connections[1].Type)
 }
