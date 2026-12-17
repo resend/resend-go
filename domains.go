@@ -80,23 +80,25 @@ type DomainCapabilities struct {
 }
 
 type CreateDomainRequest struct {
-	Name              string              `json:"name"`
-	Region            string              `json:"region,omitempty"`
-	CustomReturnPath  string              `json:"custom_return_path,omitempty"`
-	TrackingSubdomain string              `json:"tracking_subdomain,omitempty"`
-	OpenTracking      *bool               `json:"open_tracking,omitempty"`
-	ClickTracking     *bool               `json:"click_tracking,omitempty"`
-	Capabilities      *DomainCapabilities `json:"capabilities,omitempty"`
+	Name                 string              `json:"name"`
+	Region               string              `json:"region,omitempty"`
+	CustomReturnPath     string              `json:"custom_return_path,omitempty"`
+	TrackingSubdomain    string              `json:"tracking_subdomain,omitempty"`
+	OpenTracking         *bool               `json:"open_tracking,omitempty"`
+	ClickTracking        *bool               `json:"click_tracking,omitempty"`
+	Capabilities         *DomainCapabilities `json:"capabilities,omitempty"`
+	SubdomainsEnabled    *bool               `json:"subdomains_enabled,omitempty"`
+	ReceiveThroughParent *bool               `json:"receive_through_parent,omitempty"`
 }
 
 type CreateDomainResponse struct {
-	Id                string   `json:"id"`
-	Name              string   `json:"name"`
-	CreatedAt         string   `json:"created_at"`
-	Status            string   `json:"status"`
-	Records           []Record `json:"records"`
-	Region            string   `json:"region"`
-	DnsProvider       string   `json:"dnsProvider"`
+	Id                string              `json:"id"`
+	Name              string              `json:"name"`
+	CreatedAt         string              `json:"created_at"`
+	Status            string              `json:"status"`
+	Records           []Record            `json:"records"`
+	Region            string              `json:"region"`
+	DnsProvider       string              `json:"dnsProvider"`
 	OpenTracking      bool                `json:"open_tracking,omitempty"`
 	ClickTracking     bool                `json:"click_tracking,omitempty"`
 	TrackingSubdomain string              `json:"tracking_subdomain,omitempty"`
@@ -110,12 +112,21 @@ type ListDomainsResponse struct {
 }
 
 type UpdateDomainRequest struct {
-	OpenTracking      bool      `json:"open_tracking,omitempty"`
-	ClickTracking     bool      `json:"click_tracking,omitempty"`
-	Tls               TlsOption `json:"tls,omitempty"`
-	TrackingSubdomain string    `json:"tracking_subdomain,omitempty"`
-	openTrackingSet   bool      `json:"-"`
-	clickTrackingSet  bool      `json:"-"`
+	OpenTracking         bool      `json:"open_tracking,omitempty"`
+	ClickTracking        bool      `json:"click_tracking,omitempty"`
+	Tls                  TlsOption `json:"tls,omitempty"`
+	TrackingSubdomain    string    `json:"tracking_subdomain,omitempty"`
+	SubdomainsEnabled    bool      `json:"subdomains_enabled,omitempty"`
+	openTrackingSet      bool      `json:"-"`
+	clickTrackingSet     bool      `json:"-"`
+	subdomainsEnabledSet bool      `json:"-"`
+}
+
+// SetSubdomainsEnabled explicitly sets the subdomains_enabled field, allowing false to be sent.
+// Setting SubdomainsEnabled directly on the struct does not send false due to omitempty.
+func (r *UpdateDomainRequest) SetSubdomainsEnabled(val bool) {
+	r.SubdomainsEnabled = val
+	r.subdomainsEnabledSet = true
 }
 
 // SetOpenTracking explicitly sets the open_tracking field, allowing false to be sent.
@@ -146,17 +157,20 @@ func (r UpdateDomainRequest) MarshalJSON() ([]byte, error) {
 	if r.TrackingSubdomain != "" {
 		aux["tracking_subdomain"] = r.TrackingSubdomain
 	}
+	if r.subdomainsEnabledSet || r.SubdomainsEnabled {
+		aux["subdomains_enabled"] = r.SubdomainsEnabled
+	}
 	return json.Marshal(aux)
 }
 
 type Domain struct {
-	Id                string   `json:"id,omitempty"`
-	Object            string   `json:"object,omitempty"`
-	Name              string   `json:"name,omitempty"`
-	CreatedAt         string   `json:"created_at,omitempty"`
-	Status            string   `json:"status,omitempty"`
-	Region            string   `json:"region,omitempty"`
-	Records           []Record `json:"records,omitempty"`
+	Id                string              `json:"id,omitempty"`
+	Object            string              `json:"object,omitempty"`
+	Name              string              `json:"name,omitempty"`
+	CreatedAt         string              `json:"created_at,omitempty"`
+	Status            string              `json:"status,omitempty"`
+	Region            string              `json:"region,omitempty"`
+	Records           []Record            `json:"records,omitempty"`
 	OpenTracking      bool                `json:"open_tracking,omitempty"`
 	ClickTracking     bool                `json:"click_tracking,omitempty"`
 	TrackingSubdomain string              `json:"tracking_subdomain,omitempty"`
