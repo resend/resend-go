@@ -1,0 +1,150 @@
+package resend
+
+import (
+	"context"
+	"net/http"
+	"net/url"
+)
+
+type SecurityCheckSeverity = string
+
+const (
+	SecurityCheckSeverityHigh   SecurityCheckSeverity = "high"
+	SecurityCheckSeverityMedium SecurityCheckSeverity = "medium"
+	SecurityCheckSeverityLow    SecurityCheckSeverity = "low"
+)
+
+type SecurityCheckStatus = string
+
+const (
+	SecurityCheckStatusPassed  SecurityCheckStatus = "passed"
+	SecurityCheckStatusFailed  SecurityCheckStatus = "failed"
+	SecurityCheckStatusUnknown SecurityCheckStatus = "unknown"
+)
+
+// SecurityCheckFinding is one thing that makes a check fail.
+// Object is "api_key", "oauth_grant" or "sdk_version". LatestVersion,
+// ApiKeyNames and CallerCount are only set on "sdk_version", and are nil
+// there for a result saved before the check recorded them.
+type SecurityCheckFinding struct {
+	Object        string   `json:"object"`
+	Id            string   `json:"id"`
+	Name          string   `json:"name"`
+	LatestVersion *string  `json:"latest_version,omitempty"`
+	ApiKeyNames   []string `json:"api_key_names,omitempty"`
+	CallerCount   *int     `json:"caller_count,omitempty"`
+}
+
+type SecurityCheck struct {
+	Object          string                 `json:"object"`
+	Id              string                 `json:"id"`
+	Severity        SecurityCheckSeverity  `json:"severity"`
+	Status          SecurityCheckStatus    `json:"status"`
+	Title           string                 `json:"title"`
+	Description     string                 `json:"description"`
+	Criteria        string                 `json:"criteria"`
+	DashboardUrl    *string                `json:"dashboard_url"`
+	EvaluatedAt     *string                `json:"evaluated_at"`
+	StatusChangedAt *string                `json:"status_changed_at"`
+	FindingCount    int                    `json:"finding_count"`
+	Findings        []SecurityCheckFinding `json:"findings"`
+}
+
+type ListSecurityChecksResponse struct {
+	Object  string          `json:"object"`
+	HasMore bool            `json:"has_more"`
+	Data    []SecurityCheck `json:"data"`
+}
+
+type RecheckSecurityChecksResponse struct {
+	Object string `json:"object"`
+}
+
+type SecurityChecksSvc interface {
+	ListWithContext(ctx context.Context) (ListSecurityChecksResponse, error)
+	List() (ListSecurityChecksResponse, error)
+	GetWithContext(ctx context.Context, securityCheckId string) (SecurityCheck, error)
+	Get(securityCheckId string) (SecurityCheck, error)
+	RecheckWithContext(ctx context.Context) (RecheckSecurityChecksResponse, error)
+	Recheck() (RecheckSecurityChecksResponse, error)
+}
+
+type SecurityChecksSvcImpl struct {
+	client *Client
+}
+
+// ListWithContext retrieves every security check of your team, with its status and findings.
+// https://resend.com/docs/api-reference/security-checks/list-security-checks
+func (s *SecurityChecksSvcImpl) ListWithContext(ctx context.Context) (ListSecurityChecksResponse, error) {
+	req, err := s.client.NewRequest(ctx, http.MethodGet, "security-checks", nil)
+	if err != nil {
+		return ListSecurityChecksResponse{}, ErrFailedToCreateSecurityChecksListRequest
+	}
+
+	resp := new(ListSecurityChecksResponse)
+
+	_, err = s.client.Perform(req, resp)
+	if err != nil {
+		return ListSecurityChecksResponse{}, err
+	}
+
+	return *resp, nil
+}
+
+// List retrieves every security check of your team, with its status and findings.
+// https://resend.com/docs/api-reference/security-checks/list-security-checks
+func (s *SecurityChecksSvcImpl) List() (ListSecurityChecksResponse, error) {
+	return s.ListWithContext(context.Background())
+}
+
+// GetWithContext retrieves one security check, like "api_keys.recently_used".
+// https://resend.com/docs/api-reference/security-checks/retrieve-security-check
+func (s *SecurityChecksSvcImpl) GetWithContext(ctx context.Context, securityCheckId string) (SecurityCheck, error) {
+	path := "security-checks/" + url.PathEscape(securityCheckId)
+
+	req, err := s.client.NewRequest(ctx, http.MethodGet, path, nil)
+	if err != nil {
+		return SecurityCheck{}, ErrFailedToCreateSecurityChecksGetRequest
+	}
+
+	check := new(SecurityCheck)
+
+	_, err = s.client.Perform(req, check)
+	if err != nil {
+		return SecurityCheck{}, err
+	}
+
+	return *check, nil
+}
+
+// Get retrieves one security check, like "api_keys.recently_used".
+// https://resend.com/docs/api-reference/security-checks/retrieve-security-check
+func (s *SecurityChecksSvcImpl) Get(securityCheckId string) (SecurityCheck, error) {
+	return s.GetWithContext(context.Background(), securityCheckId)
+}
+
+// RecheckWithContext runs every security check again, in the background.
+// Results are usually ready within a minute: poll List until EvaluatedAt changes.
+// If a recheck was requested or finished in the last 15 seconds, no new run starts.
+// https://resend.com/docs/api-reference/security-checks/run-security-checks
+func (s *SecurityChecksSvcImpl) RecheckWithContext(ctx context.Context) (RecheckSecurityChecksResponse, error) {
+	req, err := s.client.NewRequest(ctx, http.MethodPost, "security-checks/recheck", nil)
+	if err != nil {
+		return RecheckSecurityChecksResponse{}, ErrFailedToCreateSecurityChecksRecheckRequest
+	}
+
+	resp := new(RecheckSecurityChecksResponse)
+
+	_, err = s.client.Perform(req, resp)
+	if err != nil {
+		return RecheckSecurityChecksResponse{}, err
+	}
+
+	return *resp, nil
+}
+
+// Recheck runs every security check again, in the background.
+// https://resend.com/docs/api-reference/security-checks/run-security-checks
+func (s *SecurityChecksSvcImpl) Recheck() (RecheckSecurityChecksResponse, error) {
+	return s.RecheckWithContext(context.Background())
+}
