@@ -87,11 +87,8 @@ type CreateDomainRequest struct {
 	OpenTracking      *bool               `json:"open_tracking,omitempty"`
 	ClickTracking     *bool               `json:"click_tracking,omitempty"`
 	Capabilities      *DomainCapabilities `json:"capabilities,omitempty"`
-	// SubdomainsEnabled lets subdomains of this domain receive through its wildcard MX record.
-	SubdomainsEnabled *bool `json:"subdomains_enabled,omitempty"`
-	// ReceiveThroughParent creates the domain as a receive-only subdomain of a parent
-	// domain that has subdomains enabled. It can't be combined with SubdomainsEnabled.
-	ReceiveThroughParent *bool `json:"receive_through_parent,omitempty"`
+	SubdomainsEnabled    *bool               `json:"subdomains_enabled,omitempty"`
+	ReceiveThroughParent *bool               `json:"receive_through_parent,omitempty"`
 }
 
 type CreateDomainResponse struct {
