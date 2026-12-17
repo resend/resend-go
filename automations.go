@@ -18,10 +18,12 @@ const (
 type AutomationRunStatus = string
 
 const (
-	AutomationRunStatusRunning   AutomationRunStatus = "running"
-	AutomationRunStatusCompleted AutomationRunStatus = "completed"
-	AutomationRunStatusFailed    AutomationRunStatus = "failed"
-	AutomationRunStatusCancelled AutomationRunStatus = "cancelled"
+	AutomationRunStatusRunning       AutomationRunStatus = "running"
+	AutomationRunStatusCompleted     AutomationRunStatus = "completed"
+	AutomationRunStatusFailed        AutomationRunStatus = "failed"
+	AutomationRunStatusCancelled     AutomationRunStatus = "cancelled"
+	AutomationRunStatusQuotaExceeded AutomationRunStatus = "quota_exceeded"
+	AutomationRunStatusSkipped       AutomationRunStatus = "skipped"
 )
 
 type AutomationStepType = string
@@ -168,11 +170,12 @@ type Automation struct {
 }
 
 type AutomationRunListItem struct {
-	Id          string              `json:"id"`
-	Status      AutomationRunStatus `json:"status"`
-	StartedAt   *string             `json:"started_at"`
-	CompletedAt *string             `json:"completed_at"`
-	CreatedAt   string              `json:"created_at"`
+	Id           string              `json:"id"`
+	Status       AutomationRunStatus `json:"status"`
+	StatusReason string              `json:"status_reason,omitempty"`
+	StartedAt    *string             `json:"started_at"`
+	CompletedAt  *string             `json:"completed_at"`
+	CreatedAt    string              `json:"created_at"`
 }
 
 type ListAutomationRunsResponse struct {
@@ -193,13 +196,14 @@ type AutomationRunStep struct {
 }
 
 type AutomationRun struct {
-	Object      string              `json:"object"`
-	Id          string              `json:"id"`
-	Status      AutomationRunStatus `json:"status"`
-	StartedAt   *string             `json:"started_at"`
-	CompletedAt *string             `json:"completed_at"`
-	CreatedAt   string              `json:"created_at"`
-	Steps       []AutomationRunStep `json:"steps"`
+	Object       string              `json:"object"`
+	Id           string              `json:"id"`
+	Status       AutomationRunStatus `json:"status"`
+	StatusReason string              `json:"status_reason,omitempty"`
+	StartedAt    *string             `json:"started_at"`
+	CompletedAt  *string             `json:"completed_at"`
+	CreatedAt    string              `json:"created_at"`
+	Steps        []AutomationRunStep `json:"steps"`
 }
 
 // ListAutomationsOptions contains pagination and filter parameters for listing automations

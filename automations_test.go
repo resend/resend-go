@@ -236,7 +236,8 @@ func TestListAutomationRuns(t *testing.T) {
 			"has_more": false,
 			"data": [
 				{"id": "run_1", "status": "completed", "started_at": "2026-04-01 00:00:00+00", "completed_at": "2026-04-01 00:01:00+00", "created_at": "2026-04-01 00:00:00+00"},
-				{"id": "run_2", "status": "running", "started_at": "2026-04-02 00:00:00+00", "completed_at": null, "created_at": "2026-04-02 00:00:00+00"}
+				{"id": "run_2", "status": "running", "started_at": "2026-04-02 00:00:00+00", "completed_at": null, "created_at": "2026-04-02 00:00:00+00"},
+				{"id": "run_3", "status": "skipped", "status_reason": "contact_deleted", "started_at": "2026-04-03 00:00:00+00", "completed_at": "2026-04-03 00:00:01+00", "created_at": "2026-04-03 00:00:00+00"}
 			]
 		}`)
 	})
@@ -247,14 +248,18 @@ func TestListAutomationRuns(t *testing.T) {
 	}
 	assert.Equal(t, "list", resp.Object)
 	assert.Equal(t, false, resp.HasMore)
-	assert.Equal(t, 2, len(resp.Data))
+	assert.Equal(t, 3, len(resp.Data))
 	assert.Equal(t, "run_1", resp.Data[0].Id)
 	assert.Equal(t, AutomationRunStatusCompleted, resp.Data[0].Status)
+	assert.Equal(t, "", resp.Data[0].StatusReason)
 	assert.NotNil(t, resp.Data[0].StartedAt)
 	assert.NotNil(t, resp.Data[0].CompletedAt)
 	assert.Equal(t, "run_2", resp.Data[1].Id)
 	assert.Equal(t, AutomationRunStatusRunning, resp.Data[1].Status)
 	assert.Nil(t, resp.Data[1].CompletedAt)
+	assert.Equal(t, "run_3", resp.Data[2].Id)
+	assert.Equal(t, AutomationRunStatusSkipped, resp.Data[2].Status)
+	assert.Equal(t, "contact_deleted", resp.Data[2].StatusReason)
 }
 
 func TestListAutomationRunsWithOptions(t *testing.T) {
@@ -511,4 +516,34 @@ func TestGetAutomationWithSkipRepeats(t *testing.T) {
 	assert.Equal(t, AutomationStepTypeSkipRepeats, resp.Steps[2].Type)
 	assert.Equal(t, SkipRepeatsStepConfig{Skip: SkipRepeatsModeFor, Duration: "30 days"}, ParseSkipRepeatsStepConfig(resp.Steps[2].Config))
 	assert.Equal(t, AutomationConnectionTypeDefault, resp.Connections[1].Type)
+}
+
+func TestGetSkippedAutomationRun(t *testing.T) {
+	setup()
+	defer teardown()
+
+	mux.HandleFunc("/automations/aut_123/runs/run_2", func(w http.ResponseWriter, r *http.Request) {
+		testMethod(t, r, http.MethodGet)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		fmt.Fprint(w, `{
+			"object": "automation_run",
+			"id": "run_2",
+			"status": "skipped",
+			"status_reason": "contact_deleted",
+			"started_at": "2026-04-01 00:00:00+00",
+			"completed_at": "2026-04-01 00:00:01+00",
+			"created_at": "2026-04-01 00:00:00+00",
+			"steps": [
+				{"key": "trigger_1", "type": "trigger", "status": "completed", "started_at": null, "completed_at": "2026-04-01 00:00:01+00", "output": null, "error": null, "created_at": "2026-04-01 00:00:00+00"}
+			]
+		}`)
+	})
+
+	resp, err := client.Automations.GetRun("aut_123", "run_2")
+	if err != nil {
+		t.Fatalf("Automations.GetRun returned error: %v", err)
+	}
+	assert.Equal(t, AutomationRunStatusSkipped, resp.Status)
+	assert.Equal(t, "contact_deleted", resp.StatusReason)
 }
