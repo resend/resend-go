@@ -159,6 +159,15 @@ func automationsExample() {
 	}
 	fmt.Printf("Created event id: %s\n", event.Id)
 
+	topic, err := client.Topics.CreateWithContext(ctx, &resend.CreateTopicRequest{
+		Name:                "Product Updates",
+		DefaultSubscription: resend.DefaultSubscriptionOptOut,
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("Created topic id: %s\n", topic.Id)
+
 	// Create a multi-step automation using delay and wait_for_event
 	// delay config: use "duration" (human-readable string) or "seconds" (number) — not both
 	// wait_for_event config: use "timeout" (human-readable string) — timeout_seconds is not supported
@@ -172,6 +181,15 @@ func automationsExample() {
 				Config: map[string]any{
 					"event_name": "user.created",
 				},
+			},
+			{
+				// topic_update sets one topic to opt_in or opt_out.
+				Key:  "topic_1",
+				Type: resend.AutomationStepTypeTopicUpdate,
+				Config: resend.TopicUpdateStepConfig{
+					TopicId:      topic.Id,
+					Subscription: resend.TopicUpdateSubscriptionOptIn,
+				}.ToMap(),
 			},
 			{
 				Key:  "delay_1",
@@ -199,7 +217,8 @@ func automationsExample() {
 			},
 		},
 		Connections: []resend.AutomationConnection{
-			{From: "trigger_1", To: "delay_1"},
+			{From: "trigger_1", To: "topic_1"},
+			{From: "topic_1", To: "delay_1"},
 			{From: "delay_1", To: "wait_1"},
 			{From: "wait_1", To: "send_1", Type: resend.AutomationConnectionTypeEventReceived},
 			{From: "wait_1", To: "send_1", Type: resend.AutomationConnectionTypeTimeout},
@@ -225,6 +244,12 @@ func automationsExample() {
 		panic(err)
 	}
 	fmt.Printf("Deleted multi-step automation\n")
+
+	_, err = client.Topics.RemoveWithContext(ctx, topic.Id)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("Deleted topic id: %s\n", topic.Id)
 
 	_, err = client.Events.RemoveWithContext(ctx, event.Id)
 	if err != nil {

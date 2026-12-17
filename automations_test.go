@@ -2,6 +2,7 @@ package resend
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"testing"
@@ -422,4 +423,78 @@ func TestGetAutomationRun(t *testing.T) {
 	assert.Equal(t, "completed", resp.Steps[0].Status)
 	assert.Equal(t, "send_1", resp.Steps[1].Key)
 	assert.Equal(t, AutomationStepTypeSendEmail, resp.Steps[1].Type)
+}
+
+func TestCreateAutomationWithTopicUpdate(t *testing.T) {
+	setup()
+	defer teardown()
+
+	const topicId = "b6d24b8e-af0b-4c3c-be0c-359bbd97381e"
+	config := TopicUpdateStepConfig{
+		TopicId:      topicId,
+		Subscription: TopicUpdateSubscriptionOptIn,
+	}
+
+	raw, err := json.Marshal(config)
+	if err != nil {
+		t.Fatalf("json.Marshal returned error: %v", err)
+	}
+	var marshaled map[string]any
+	if err := json.Unmarshal(raw, &marshaled); err != nil {
+		t.Fatalf("json.Unmarshal returned error: %v", err)
+	}
+	assert.Equal(t, map[string]any{
+		"topic_id":     topicId,
+		"subscription": "opt_in",
+	}, marshaled)
+	assert.Equal(t, marshaled, config.ToMap())
+
+	optOut, err := json.Marshal(TopicUpdateStepConfig{
+		TopicId:      topicId,
+		Subscription: TopicUpdateSubscriptionOptOut,
+	})
+	if err != nil {
+		t.Fatalf("json.Marshal returned error: %v", err)
+	}
+	assert.JSONEq(t, `{"topic_id":"`+topicId+`","subscription":"opt_out"}`, string(optOut))
+
+	mux.HandleFunc("/automations", func(w http.ResponseWriter, r *http.Request) {
+		testMethod(t, r, http.MethodPost)
+
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("failed to decode request body: %v", err)
+			return
+		}
+		steps := body["steps"].([]any)
+		step := steps[1].(map[string]any)
+		assert.Equal(t, "topic_update", step["type"])
+		stepConfig := step["config"].(map[string]any)
+		assert.Equal(t, topicId, stepConfig["topic_id"])
+		assert.Equal(t, "opt_in", stepConfig["subscription"])
+		assert.Equal(t, map[string]any{
+			"topic_id":     topicId,
+			"subscription": "opt_in",
+		}, stepConfig)
+		assert.Equal(t, config, ParseTopicUpdateStepConfig(stepConfig))
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		fmt.Fprint(w, `{"object":"automation","id":"aut_789"}`)
+	})
+
+	resp, err := client.Automations.Create(&CreateAutomationRequest{
+		Name: "Topic preference",
+		Steps: []AutomationStep{
+			{Key: "trigger", Type: AutomationStepTypeTrigger, Config: map[string]any{"event_name": "user.created"}},
+			{Key: "topic_1", Type: AutomationStepTypeTopicUpdate, Config: config.ToMap()},
+		},
+		Connections: []AutomationConnection{
+			{From: "trigger", To: "topic_1"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("Automations.Create returned error: %v", err)
+	}
+	assert.Equal(t, "aut_789", resp.Id)
 }
