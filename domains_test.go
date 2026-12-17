@@ -817,3 +817,98 @@ func TestUpdateDomain(t *testing.T) {
 	assert.True(t, updated.Id == "d91cd9bd-1176-453e-8fc1-35364d380206")
 	assert.True(t, updated.Object == "domain")
 }
+
+func createDomainBody(t *testing.T, req *CreateDomainRequest) map[string]any {
+	t.Helper()
+	setup()
+	defer teardown()
+
+	var body map[string]any
+	mux.HandleFunc("/domains", func(w http.ResponseWriter, r *http.Request) {
+		testMethod(t, r, http.MethodPost)
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Fatalf("failed to decode request body: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		fmt.Fprint(w, `{"id": "4dd369bc-aa82-4ff3-97de-514ae3000ee0", "name": "example.com"}`)
+	})
+
+	if _, err := client.Domains.Create(req); err != nil {
+		t.Fatalf("Domains.Create returned error: %v", err)
+	}
+	return body
+}
+
+func updateDomainBody(t *testing.T, params *UpdateDomainRequest) map[string]any {
+	t.Helper()
+	setup()
+	defer teardown()
+
+	var body map[string]any
+	mux.HandleFunc("/domains/d91cd9bd-1176-453e-8fc1-35364d380206", func(w http.ResponseWriter, r *http.Request) {
+		testMethod(t, r, http.MethodPatch)
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Fatalf("failed to decode request body: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		fmt.Fprint(w, `{"id": "d91cd9bd-1176-453e-8fc1-35364d380206", "object": "domain"}`)
+	})
+
+	if _, err := client.Domains.Update("d91cd9bd-1176-453e-8fc1-35364d380206", params); err != nil {
+		t.Fatalf("Domains.Update returned error: %v", err)
+	}
+	return body
+}
+
+func TestCreateDomainWithSubdomainsEnabled(t *testing.T) {
+	enabled := true
+	body := createDomainBody(t, &CreateDomainRequest{
+		Name:              "example.com",
+		SubdomainsEnabled: &enabled,
+	})
+
+	assert.Equal(t, true, body["subdomains_enabled"])
+	_, present := body["receive_through_parent"]
+	assert.False(t, present, "receive_through_parent should be omitted when not set")
+}
+
+func TestCreateDomainReceivingThroughParent(t *testing.T) {
+	enabled := true
+	body := createDomainBody(t, &CreateDomainRequest{
+		Name:                 "mail.example.com",
+		ReceiveThroughParent: &enabled,
+		Capabilities: &DomainCapabilities{
+			Sending:   DomainCapabilityStatusDisabled,
+			Receiving: DomainCapabilityStatusEnabled,
+		},
+	})
+
+	assert.Equal(t, true, body["receive_through_parent"])
+	_, present := body["subdomains_enabled"]
+	assert.False(t, present, "subdomains_enabled should be omitted when not set")
+}
+
+func TestUpdateDomainSetSubdomainsEnabledToFalse(t *testing.T) {
+	params := &UpdateDomainRequest{}
+	params.SetSubdomainsEnabled(false)
+	body := updateDomainBody(t, params)
+
+	enabled, present := body["subdomains_enabled"]
+	assert.True(t, present, "subdomains_enabled should be present in payload")
+	assert.Equal(t, false, enabled)
+}
+
+func TestUpdateDomainWithSubdomainsEnabled(t *testing.T) {
+	body := updateDomainBody(t, &UpdateDomainRequest{SubdomainsEnabled: true})
+
+	assert.Equal(t, true, body["subdomains_enabled"])
+}
+
+func TestUpdateDomainWithoutSubdomainsEnabledOmitsKey(t *testing.T) {
+	body := updateDomainBody(t, &UpdateDomainRequest{Tls: Opportunistic})
+
+	_, present := body["subdomains_enabled"]
+	assert.False(t, present, "subdomains_enabled should be omitted when not set")
+}
