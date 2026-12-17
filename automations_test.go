@@ -434,7 +434,8 @@ func TestCreateAutomationWithSkipRepeats(t *testing.T) {
 
 		var body map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-			t.Fatalf("failed to decode request body: %v", err)
+			t.Errorf("failed to decode request body: %v", err)
+			return
 		}
 		steps := body["steps"].([]any)
 		always := steps[1].(map[string]any)
