@@ -22,7 +22,7 @@ func securityChecksExample() {
 		fmt.Printf("%s: %s (%d findings)\n", check.Id, check.Status, check.FindingCount)
 	}
 
-	check, err := client.SecurityChecks.GetWithContext(ctx, "sdks.up_to_date")
+	check, err := client.SecurityChecks.GetWithContext(ctx, resend.SecurityCheckIdSdksUpToDate)
 	if err != nil {
 		panic(err)
 	}

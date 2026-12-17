@@ -6,6 +6,19 @@ import (
 	"net/url"
 )
 
+type SecurityCheckId = string
+
+const (
+	SecurityCheckIdTeamMfaRequired         SecurityCheckId = "team.mfa_required"
+	SecurityCheckIdTeamOwnerRatio          SecurityCheckId = "team.owner_ratio"
+	SecurityCheckIdMembersMfaEnabled       SecurityCheckId = "members.mfa_enabled"
+	SecurityCheckIdMembersRecentlySignedIn SecurityCheckId = "members.recently_signed_in"
+	SecurityCheckIdApiKeysRecentlyUsed     SecurityCheckId = "api_keys.recently_used"
+	SecurityCheckIdApiKeysLeastPrivilege   SecurityCheckId = "api_keys.least_privilege"
+	SecurityCheckIdOAuthGrantsRecentlyUsed SecurityCheckId = "oauth_grants.recently_used"
+	SecurityCheckIdSdksUpToDate            SecurityCheckId = "sdks.up_to_date"
+)
+
 type SecurityCheckSeverity = string
 
 const (
@@ -37,7 +50,7 @@ type SecurityCheckFinding struct {
 
 type SecurityCheck struct {
 	Object          string                 `json:"object"`
-	Id              string                 `json:"id"`
+	Id              SecurityCheckId        `json:"id"`
 	Severity        SecurityCheckSeverity  `json:"severity"`
 	Status          SecurityCheckStatus    `json:"status"`
 	Title           string                 `json:"title"`
@@ -63,8 +76,8 @@ type RecheckSecurityChecksResponse struct {
 type SecurityChecksSvc interface {
 	ListWithContext(ctx context.Context) (ListSecurityChecksResponse, error)
 	List() (ListSecurityChecksResponse, error)
-	GetWithContext(ctx context.Context, securityCheckId string) (SecurityCheck, error)
-	Get(securityCheckId string) (SecurityCheck, error)
+	GetWithContext(ctx context.Context, securityCheckId SecurityCheckId) (SecurityCheck, error)
+	Get(securityCheckId SecurityCheckId) (SecurityCheck, error)
 	RecheckWithContext(ctx context.Context) (RecheckSecurityChecksResponse, error)
 	Recheck() (RecheckSecurityChecksResponse, error)
 }
@@ -99,7 +112,7 @@ func (s *SecurityChecksSvcImpl) List() (ListSecurityChecksResponse, error) {
 
 // GetWithContext retrieves one security check, like "api_keys.recently_used".
 // https://resend.com/docs/api-reference/security-checks/retrieve-security-check
-func (s *SecurityChecksSvcImpl) GetWithContext(ctx context.Context, securityCheckId string) (SecurityCheck, error) {
+func (s *SecurityChecksSvcImpl) GetWithContext(ctx context.Context, securityCheckId SecurityCheckId) (SecurityCheck, error) {
 	path := "security-checks/" + url.PathEscape(securityCheckId)
 
 	req, err := s.client.NewRequest(ctx, http.MethodGet, path, nil)
@@ -119,7 +132,7 @@ func (s *SecurityChecksSvcImpl) GetWithContext(ctx context.Context, securityChec
 
 // Get retrieves one security check, like "api_keys.recently_used".
 // https://resend.com/docs/api-reference/security-checks/retrieve-security-check
-func (s *SecurityChecksSvcImpl) Get(securityCheckId string) (SecurityCheck, error) {
+func (s *SecurityChecksSvcImpl) Get(securityCheckId SecurityCheckId) (SecurityCheck, error) {
 	return s.GetWithContext(context.Background(), securityCheckId)
 }
 
