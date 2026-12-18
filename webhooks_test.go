@@ -2,9 +2,14 @@ package resend
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
 	"fmt"
 	"net/http"
+	"strconv"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -522,5 +527,86 @@ func TestInboxWebhookEventConstants(t *testing.T) {
 		EventInboxDraftUpdated,
 		EventInboxDraftSent,
 		EventInboxDraftDeleted,
+	})
+}
+
+func TestVerifyWebhook(t *testing.T) {
+	c := NewClient("")
+	rawSecret := []byte("0123456789abcdef0123456789abcdef")
+	secret := "whsec_" + base64.StdEncoding.EncodeToString(rawSecret)
+	payload := `{"type":"email.sent","data":{"email_id":"123"}}`
+	id := "msg_2KWP5mF123456"
+
+	sign := func(msgID, ts, body string) string {
+		mac := hmac.New(sha256.New, rawSecret)
+		mac.Write([]byte(fmt.Sprintf("%s.%s.%s", msgID, ts, body)))
+		return "v1," + base64.StdEncoding.EncodeToString(mac.Sum(nil))
+	}
+
+	nowUnix := time.Now().Unix()
+	nowTS := strconv.FormatInt(nowUnix, 10)
+	validOpts := func() VerifyWebhookOptions {
+		return VerifyWebhookOptions{
+			Payload:       payload,
+			WebhookSecret: secret,
+			Headers: WebhookHeaders{
+				Id:        id,
+				Timestamp: nowTS,
+				Signature: sign(id, nowTS, payload),
+			},
+		}
+	}
+
+	assert.Equal(t, 300, DefaultWebhookToleranceSeconds)
+
+	t.Run("valid signature", func(t *testing.T) {
+		opts := validOpts()
+		assert.NoError(t, c.Webhooks.Verify(&opts))
+	})
+
+	t.Run("multiple signatures with one valid", func(t *testing.T) {
+		opts := validOpts()
+		opts.Headers.Signature = "v1,invalid invalidformat " + opts.Headers.Signature
+		assert.NoError(t, c.Webhooks.Verify(&opts))
+	})
+
+	t.Run("invalid inputs", func(t *testing.T) {
+		cases := []struct {
+			name    string
+			mutate  func(*VerifyWebhookOptions)
+			nilOpts bool
+			wantErr string
+		}{
+			{name: "nil options", nilOpts: true, wantErr: "options cannot be nil"},
+			{name: "empty payload", mutate: func(o *VerifyWebhookOptions) { o.Payload = "" }, wantErr: "payload cannot be empty"},
+			{name: "empty secret", mutate: func(o *VerifyWebhookOptions) { o.WebhookSecret = "" }, wantErr: "webhook secret cannot be empty"},
+			{name: "missing id", mutate: func(o *VerifyWebhookOptions) { o.Headers.Id = "" }, wantErr: "svix-id header is required"},
+			{name: "missing timestamp", mutate: func(o *VerifyWebhookOptions) { o.Headers.Timestamp = "" }, wantErr: "svix-timestamp header is required"},
+			{name: "missing signature", mutate: func(o *VerifyWebhookOptions) { o.Headers.Signature = "" }, wantErr: "svix-signature header is required"},
+			{name: "non-numeric timestamp", mutate: func(o *VerifyWebhookOptions) { o.Headers.Timestamp = "not-a-timestamp" }, wantErr: "invalid timestamp format"},
+			{name: "invalid base64 secret", mutate: func(o *VerifyWebhookOptions) { o.WebhookSecret = "whsec_!!!not-base64!!!" }, wantErr: "failed to decode webhook secret"},
+			{name: "signature mismatch", mutate: func(o *VerifyWebhookOptions) { o.Payload = `{"type":"email.bounced"}` }, wantErr: "no matching signature found"},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				if tc.nilOpts {
+					assert.ErrorContains(t, c.Webhooks.Verify(nil), tc.wantErr)
+					return
+				}
+				opts := validOpts()
+				tc.mutate(&opts)
+				assert.ErrorContains(t, c.Webhooks.Verify(&opts), tc.wantErr)
+			})
+		}
+	})
+
+	t.Run("timestamp outside tolerance window", func(t *testing.T) {
+		for _, offset := range []int64{-600, 600} {
+			ts := strconv.FormatInt(nowUnix+offset, 10)
+			opts := validOpts()
+			opts.Headers.Timestamp = ts
+			opts.Headers.Signature = sign(id, ts, payload)
+			assert.ErrorContains(t, c.Webhooks.Verify(&opts), "timestamp outside tolerance window")
+		}
 	})
 }
