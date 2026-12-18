@@ -38,26 +38,18 @@ const (
 	AutomationStepTypeTopicUpdate   AutomationStepType = "topic_update"
 )
 
-// TopicUpdateSubscription is the subscription a topic_update step writes.
-type TopicUpdateSubscription = string
-
-const (
-	TopicUpdateSubscriptionOptIn  TopicUpdateSubscription = "opt_in"
-	TopicUpdateSubscriptionOptOut TopicUpdateSubscription = "opt_out"
-)
-
 // TopicUpdateStepConfig is the config of a topic_update step.
-// It updates one topic. Subscription is opt_in or opt_out.
+// It updates one topic. Subscription is DefaultSubscriptionOptIn or DefaultSubscriptionOptOut.
 type TopicUpdateStepConfig struct {
-	TopicId      string                  `json:"topic_id"`
-	Subscription TopicUpdateSubscription `json:"subscription"`
+	TopicId      string              `json:"topic_id"`
+	Subscription DefaultSubscription `json:"subscription"`
 }
 
 // ToMap converts the config into the map used by AutomationStep.Config.
 func (c TopicUpdateStepConfig) ToMap() map[string]any {
 	return map[string]any{
 		"topic_id":     c.TopicId,
-		"subscription": c.Subscription,
+		"subscription": string(c.Subscription),
 	}
 }
 
@@ -67,7 +59,7 @@ func ParseTopicUpdateStepConfig(config map[string]any) TopicUpdateStepConfig {
 	subscription, _ := config["subscription"].(string)
 	return TopicUpdateStepConfig{
 		TopicId:      topicId,
-		Subscription: subscription,
+		Subscription: DefaultSubscription(subscription),
 	}
 }
 

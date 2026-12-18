@@ -188,7 +188,7 @@ func automationsExample() {
 				Type: resend.AutomationStepTypeTopicUpdate,
 				Config: resend.TopicUpdateStepConfig{
 					TopicId:      topic.Id,
-					Subscription: resend.TopicUpdateSubscriptionOptIn,
+					Subscription: resend.DefaultSubscriptionOptIn,
 				}.ToMap(),
 			},
 			{

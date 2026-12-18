@@ -432,7 +432,7 @@ func TestCreateAutomationWithTopicUpdate(t *testing.T) {
 	const topicId = "b6d24b8e-af0b-4c3c-be0c-359bbd97381e"
 	config := TopicUpdateStepConfig{
 		TopicId:      topicId,
-		Subscription: TopicUpdateSubscriptionOptIn,
+		Subscription: DefaultSubscriptionOptIn,
 	}
 
 	raw, err := json.Marshal(config)
@@ -451,7 +451,7 @@ func TestCreateAutomationWithTopicUpdate(t *testing.T) {
 
 	optOut, err := json.Marshal(TopicUpdateStepConfig{
 		TopicId:      topicId,
-		Subscription: TopicUpdateSubscriptionOptOut,
+		Subscription: DefaultSubscriptionOptOut,
 	})
 	if err != nil {
 		t.Fatalf("json.Marshal returned error: %v", err)
