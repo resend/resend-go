@@ -38,6 +38,7 @@ const (
 	AutomationStepTypeContactDelete AutomationStepType = "contact_delete"
 	AutomationStepTypeAddToSegment  AutomationStepType = "add_to_segment"
 	AutomationStepTypeSkipRepeats   AutomationStepType = "skip_repeats"
+	AutomationStepTypeTopicUpdate   AutomationStepType = "topic_update"
 )
 
 type SkipRepeatsMode = string
@@ -73,6 +74,31 @@ func ParseSkipRepeatsStepConfig(config map[string]any) SkipRepeatsStepConfig {
 	skip, _ := config["skip"].(string)
 	duration, _ := config["duration"].(string)
 	return SkipRepeatsStepConfig{Skip: skip, Duration: duration}
+}
+
+// TopicUpdateStepConfig is the config of a topic_update step.
+// It updates one topic. Subscription is DefaultSubscriptionOptIn or DefaultSubscriptionOptOut.
+type TopicUpdateStepConfig struct {
+	TopicId      string              `json:"topic_id"`
+	Subscription DefaultSubscription `json:"subscription"`
+}
+
+// ToMap converts the config into the map used by AutomationStep.Config.
+func (c TopicUpdateStepConfig) ToMap() map[string]any {
+	return map[string]any{
+		"topic_id":     c.TopicId,
+		"subscription": string(c.Subscription),
+	}
+}
+
+// ParseTopicUpdateStepConfig reads a topic_update config from AutomationStepResponse.Config.
+func ParseTopicUpdateStepConfig(config map[string]any) TopicUpdateStepConfig {
+	topicId, _ := config["topic_id"].(string)
+	subscription, _ := config["subscription"].(string)
+	return TopicUpdateStepConfig{
+		TopicId:      topicId,
+		Subscription: DefaultSubscription(subscription),
+	}
 }
 
 type AutomationConnectionType = string
