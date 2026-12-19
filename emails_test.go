@@ -1499,3 +1499,116 @@ func TestEmailsMetricsWithMetricsGranularityAndTimezone(t *testing.T) {
 	assert.Equal(t, "hourly", resp.Granularity)
 	assert.Equal(t, []string{"delivered", "opened", "clicked"}, resp.Metrics)
 }
+
+func TestGetScheduledEmailWithTags(t *testing.T) {
+	setup()
+	defer teardown()
+
+	mux.HandleFunc("/emails/49a3999c-0ce1-4ea6-ab68-afcd6dc2e794", func(w http.ResponseWriter, r *http.Request) {
+		testMethod(t, r, http.MethodGet)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+
+		ret := `
+		{
+			"object":"email",
+			"id":"49a3999c-0ce1-4ea6-ab68-afcd6dc2e794",
+			"from":"from@example.com",
+			"to":["james@bond.com"],
+			"created_at":"2023-04-03 22:13:42.674981+00",
+			"subject": "Hello World",
+			"last_event":"scheduled",
+			"scheduled_at":"2024-09-05 11:52:01.858+00",
+			"tags":[{"name":"category","value":"confirm_email"}]
+		}`
+		fmt.Fprint(w, ret)
+	})
+
+	resp, err := client.Emails.Get("49a3999c-0ce1-4ea6-ab68-afcd6dc2e794")
+	if err != nil {
+		t.Errorf("Emails.Get returned error: %v", err)
+	}
+	if assert.NotNil(t, resp.ScheduledAt) {
+		assert.Equal(t, "2024-09-05 11:52:01.858+00", *resp.ScheduledAt)
+	}
+	assert.Equal(t, []Tag{{Name: "category", Value: "confirm_email"}}, resp.Tags)
+}
+
+func TestGetEmailWithNullScheduledAt(t *testing.T) {
+	setup()
+	defer teardown()
+
+	mux.HandleFunc("/emails/49a3999c-0ce1-4ea6-ab68-afcd6dc2e794", func(w http.ResponseWriter, r *http.Request) {
+		testMethod(t, r, http.MethodGet)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+
+		ret := `
+		{
+			"object":"email",
+			"id":"49a3999c-0ce1-4ea6-ab68-afcd6dc2e794",
+			"from":"from@example.com",
+			"to":["james@bond.com"],
+			"created_at":"2023-04-03 22:13:42.674981+00",
+			"subject": "Hello World",
+			"last_event":"delivered",
+			"scheduled_at":null
+		}`
+		fmt.Fprint(w, ret)
+	})
+
+	resp, err := client.Emails.Get("49a3999c-0ce1-4ea6-ab68-afcd6dc2e794")
+	if err != nil {
+		t.Errorf("Emails.Get returned error: %v", err)
+	}
+	assert.Nil(t, resp.ScheduledAt)
+	assert.Nil(t, resp.Tags)
+}
+
+func TestListEmailsWithScheduledAt(t *testing.T) {
+	setup()
+	defer teardown()
+
+	mux.HandleFunc("/emails", func(w http.ResponseWriter, r *http.Request) {
+		testMethod(t, r, http.MethodGet)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+
+		ret := `
+		{
+			"object":"list",
+			"has_more":false,
+			"data":[
+				{
+					"id":"1",
+					"to":["recipient@example.com"],
+					"from":"sender@example.com",
+					"created_at":"2024-01-01 00:00:00+00",
+					"subject":"Scheduled email",
+					"last_event":"scheduled",
+					"scheduled_at":"2024-01-03 09:00:00+00"
+				},
+				{
+					"id":"2",
+					"to":["recipient2@example.com"],
+					"from":"sender@example.com",
+					"created_at":"2024-01-02 00:00:00+00",
+					"subject":"Sent email",
+					"last_event":"delivered",
+					"scheduled_at":null
+				}
+			]
+		}`
+		fmt.Fprint(w, ret)
+	})
+
+	resp, err := client.Emails.List()
+	if err != nil {
+		t.Errorf("Emails.List returned error: %v", err)
+	}
+	assert.Equal(t, 2, len(resp.Data))
+	if assert.NotNil(t, resp.Data[0].ScheduledAt) {
+		assert.Equal(t, "2024-01-03 09:00:00+00", *resp.Data[0].ScheduledAt)
+	}
+	assert.Nil(t, resp.Data[1].ScheduledAt)
+}
