@@ -16,7 +16,7 @@ go get github.com/resend/resend-go/v4
 
 ## Setup
 
-First, you need to get an API key, which is available in the [Resend Dashboard](https://resend.com).
+[Create an API key](https://resend.com/api-keys) and set `RESEND_API_KEY` in your server's environment before starting your app. Keep the key out of source code.
 
 ## Example
 
@@ -25,13 +25,13 @@ package main
 
 import (
     "fmt"
+    "os"
+
     "github.com/resend/resend-go/v4"
 )
 
 func main() {
-    apiKey := "re_123"
-
-    client := resend.NewClient(apiKey)
+    client := resend.NewClient(os.Getenv("RESEND_API_KEY"))
 
     params := &resend.SendEmailRequest{
         To:      []string{"to@example.com", "you@example.com"},
@@ -52,7 +52,7 @@ func main() {
 
 ```
 
-Replace the placeholder API key and email addresses before sending. Use a verified domain for the `From` address.
+Replace the placeholder email addresses before sending. Use a verified domain for the `From` address.
 
 You can view all the examples in the [examples folder](https://github.com/resend/resend-go/tree/main/examples)
 
