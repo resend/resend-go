@@ -16,6 +16,9 @@ import (
 // and verifies them using HMAC-SHA256 signature validation
 func webhookReceiverExample() {
 	webhookSecret := os.Getenv("RESEND_WEBHOOK_SECRET")
+	if webhookSecret == "" {
+		panic("RESEND_WEBHOOK_SECRET is not set in the environment")
+	}
 	apiKey := os.Getenv("RESEND_API_KEY")
 
 	client := resend.NewClient(apiKey)
