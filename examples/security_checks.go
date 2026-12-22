@@ -26,7 +26,15 @@ func securityChecksExample() {
 	if err != nil {
 		panic(err)
 	}
-	fmt.Printf("%s: %s\n", check.Title, check.Description)
+	fmt.Printf("%s: %s\n", check.Name, check.Description)
+
+	findings, err := client.SecurityChecks.ListFindingsWithContext(ctx, check.Id)
+	if err != nil {
+		panic(err)
+	}
+	for _, finding := range findings.Data {
+		fmt.Printf("%s: %s\n", finding.Id, finding.Name)
+	}
 
 	recheck, err := client.SecurityChecks.RecheckWithContext(ctx)
 	if err != nil {

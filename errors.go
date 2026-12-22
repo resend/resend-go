@@ -168,9 +168,10 @@ var (
 
 // SecurityChecksSvc errors
 var (
-	ErrFailedToCreateSecurityChecksListRequest    = errors.New("[ERROR]: Failed to create SecurityChecks.List request")
-	ErrFailedToCreateSecurityChecksGetRequest     = errors.New("[ERROR]: Failed to create SecurityChecks.Get request")
-	ErrFailedToCreateSecurityChecksRecheckRequest = errors.New("[ERROR]: Failed to create SecurityChecks.Recheck request")
+	ErrFailedToCreateSecurityChecksListRequest         = errors.New("[ERROR]: Failed to create SecurityChecks.List request")
+	ErrFailedToCreateSecurityChecksGetRequest          = errors.New("[ERROR]: Failed to create SecurityChecks.Get request")
+	ErrFailedToCreateSecurityChecksListFindingsRequest = errors.New("[ERROR]: Failed to create SecurityChecks.ListFindings request")
+	ErrFailedToCreateSecurityChecksRecheckRequest      = errors.New("[ERROR]: Failed to create SecurityChecks.Recheck request")
 )
 
 // UsageSvc errors

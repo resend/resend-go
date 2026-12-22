@@ -49,24 +49,33 @@ type SecurityCheckFinding struct {
 }
 
 type SecurityCheck struct {
-	Object          string                 `json:"object"`
-	Id              SecurityCheckId        `json:"id"`
-	Severity        SecurityCheckSeverity  `json:"severity"`
-	Status          SecurityCheckStatus    `json:"status"`
-	Title           string                 `json:"title"`
-	Description     string                 `json:"description"`
-	Criteria        string                 `json:"criteria"`
-	DashboardUrl    *string                `json:"dashboard_url"`
-	EvaluatedAt     *string                `json:"evaluated_at"`
-	StatusChangedAt *string                `json:"status_changed_at"`
-	FindingCount    int                    `json:"finding_count"`
-	Findings        []SecurityCheckFinding `json:"findings"`
+	Object          string                `json:"object"`
+	Id              SecurityCheckId       `json:"id"`
+	Severity        SecurityCheckSeverity `json:"severity"`
+	Status          SecurityCheckStatus   `json:"status"`
+	Name            string                `json:"name"`
+	Description     string                `json:"description"`
+	Criteria        string                `json:"criteria"`
+	DashboardUrl    *string               `json:"dashboard_url"`
+	UpdatedAt       *string               `json:"updated_at"`
+	StatusChangedAt *string               `json:"status_changed_at"`
+	// FindingCount is how many API keys, apps, client versions, or members the check flags.
+	// List the check's findings to see them. Members are only listed in the dashboard.
+	FindingCount int `json:"finding_count"`
 }
 
 type ListSecurityChecksResponse struct {
 	Object  string          `json:"object"`
 	HasMore bool            `json:"has_more"`
 	Data    []SecurityCheck `json:"data"`
+}
+
+// ListSecurityCheckFindingsResponse has up to 250 findings.
+// FindingCount on the check is the full number.
+type ListSecurityCheckFindingsResponse struct {
+	Object  string                 `json:"object"`
+	HasMore bool                   `json:"has_more"`
+	Data    []SecurityCheckFinding `json:"data"`
 }
 
 type RecheckSecurityChecksResponse struct {
@@ -78,6 +87,8 @@ type SecurityChecksSvc interface {
 	List() (ListSecurityChecksResponse, error)
 	GetWithContext(ctx context.Context, securityCheckId SecurityCheckId) (SecurityCheck, error)
 	Get(securityCheckId SecurityCheckId) (SecurityCheck, error)
+	ListFindingsWithContext(ctx context.Context, securityCheckId SecurityCheckId) (ListSecurityCheckFindingsResponse, error)
+	ListFindings(securityCheckId SecurityCheckId) (ListSecurityCheckFindingsResponse, error)
 	RecheckWithContext(ctx context.Context) (RecheckSecurityChecksResponse, error)
 	Recheck() (RecheckSecurityChecksResponse, error)
 }
@@ -86,7 +97,7 @@ type SecurityChecksSvcImpl struct {
 	client *Client
 }
 
-// ListWithContext retrieves every security check of your team, with its status and findings.
+// ListWithContext retrieves every security check of your team, with its status and number of findings.
 // https://resend.com/docs/api-reference/security-checks/list-security-checks
 func (s *SecurityChecksSvcImpl) ListWithContext(ctx context.Context) (ListSecurityChecksResponse, error) {
 	req, err := s.client.NewRequest(ctx, http.MethodGet, "security-checks", nil)
@@ -104,7 +115,7 @@ func (s *SecurityChecksSvcImpl) ListWithContext(ctx context.Context) (ListSecuri
 	return *resp, nil
 }
 
-// List retrieves every security check of your team, with its status and findings.
+// List retrieves every security check of your team, with its status and number of findings.
 // https://resend.com/docs/api-reference/security-checks/list-security-checks
 func (s *SecurityChecksSvcImpl) List() (ListSecurityChecksResponse, error) {
 	return s.ListWithContext(context.Background())
@@ -136,8 +147,35 @@ func (s *SecurityChecksSvcImpl) Get(securityCheckId SecurityCheckId) (SecurityCh
 	return s.GetWithContext(context.Background(), securityCheckId)
 }
 
+// ListFindingsWithContext retrieves the API keys, apps, or client versions that a security check flags.
+// Checks on members return a 403 error: view their findings in the dashboard, at the check's DashboardUrl.
+// https://resend.com/docs/api-reference/security-checks/list-security-check-findings
+func (s *SecurityChecksSvcImpl) ListFindingsWithContext(ctx context.Context, securityCheckId SecurityCheckId) (ListSecurityCheckFindingsResponse, error) {
+	path := "security-checks/" + url.PathEscape(securityCheckId) + "/findings"
+
+	req, err := s.client.NewRequest(ctx, http.MethodGet, path, nil)
+	if err != nil {
+		return ListSecurityCheckFindingsResponse{}, ErrFailedToCreateSecurityChecksListFindingsRequest
+	}
+
+	resp := new(ListSecurityCheckFindingsResponse)
+
+	_, err = s.client.Perform(req, resp)
+	if err != nil {
+		return ListSecurityCheckFindingsResponse{}, err
+	}
+
+	return *resp, nil
+}
+
+// ListFindings retrieves the API keys, apps, or client versions that a security check flags.
+// https://resend.com/docs/api-reference/security-checks/list-security-check-findings
+func (s *SecurityChecksSvcImpl) ListFindings(securityCheckId SecurityCheckId) (ListSecurityCheckFindingsResponse, error) {
+	return s.ListFindingsWithContext(context.Background(), securityCheckId)
+}
+
 // RecheckWithContext runs every security check again, in the background.
-// Results are usually ready within a minute: poll List until EvaluatedAt changes.
+// Results are usually ready within a minute: poll List until UpdatedAt changes.
 // If a recheck was requested or finished in the last 15 seconds, no new run starts.
 // https://resend.com/docs/api-reference/security-checks/run-security-checks
 func (s *SecurityChecksSvcImpl) RecheckWithContext(ctx context.Context) (RecheckSecurityChecksResponse, error) {
