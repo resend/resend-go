@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	version     = "4.19.0"
+	version     = "4.20.0"
 	userAgent   = "resend-go/" + version
 	contentType = "application/json"
 )
@@ -69,6 +69,7 @@ type Client struct {
 	Automations       AutomationsSvc
 	Events            EventsSvc
 	OAuthGrants       OAuthGrantsSvc
+	SecurityChecks    SecurityChecksSvc
 	Suppressions      *SuppressionsSvcImpl
 	Usage             UsageSvc
 	Inboxes           *InboxesSvcImpl
@@ -123,6 +124,7 @@ func NewCustomClient(httpClient *http.Client, apiKey string) *Client {
 	c.Automations = &AutomationsSvcImpl{client: c}
 	c.Events = &EventsSvcImpl{client: c}
 	c.OAuthGrants = &OAuthGrantsSvcImpl{client: c}
+	c.SecurityChecks = &SecurityChecksSvcImpl{client: c}
 	c.Usage = &UsageSvcImpl{client: c}
 
 	inboxesSvc := &InboxesSvcImpl{client: c}

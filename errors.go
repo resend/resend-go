@@ -166,6 +166,14 @@ var (
 	ErrFailedToCreateOAuthGrantsRevokeRequest = errors.New("[ERROR]: Failed to create OAuthGrants.Revoke request")
 )
 
+// SecurityChecksSvc errors
+var (
+	ErrFailedToCreateSecurityChecksListRequest         = errors.New("[ERROR]: Failed to create SecurityChecks.List request")
+	ErrFailedToCreateSecurityChecksGetRequest          = errors.New("[ERROR]: Failed to create SecurityChecks.Get request")
+	ErrFailedToCreateSecurityChecksListFindingsRequest = errors.New("[ERROR]: Failed to create SecurityChecks.ListFindings request")
+	ErrFailedToCreateSecurityChecksRecheckRequest      = errors.New("[ERROR]: Failed to create SecurityChecks.Recheck request")
+)
+
 // UsageSvc errors
 var (
 	ErrFailedToCreateUsageGetRequest = errors.New("[ERROR]: Failed to create Usage.Get request")
