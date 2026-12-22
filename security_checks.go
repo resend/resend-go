@@ -60,7 +60,7 @@ type SecurityCheck struct {
 	UpdatedAt       *string               `json:"updated_at"`
 	StatusChangedAt *string               `json:"status_changed_at"`
 	// FindingCount is how many API keys, apps, client versions, or members the check flags.
-	// List the check's findings to see them.
+	// List the check's findings to see them. Members are only listed in the dashboard.
 	FindingCount int `json:"finding_count"`
 }
 
