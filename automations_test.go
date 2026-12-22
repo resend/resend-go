@@ -2,6 +2,7 @@ package resend
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"testing"
@@ -235,7 +236,8 @@ func TestListAutomationRuns(t *testing.T) {
 			"has_more": false,
 			"data": [
 				{"id": "run_1", "status": "completed", "started_at": "2026-04-01 00:00:00+00", "completed_at": "2026-04-01 00:01:00+00", "created_at": "2026-04-01 00:00:00+00"},
-				{"id": "run_2", "status": "running", "started_at": "2026-04-02 00:00:00+00", "completed_at": null, "created_at": "2026-04-02 00:00:00+00"}
+				{"id": "run_2", "status": "running", "started_at": "2026-04-02 00:00:00+00", "completed_at": null, "created_at": "2026-04-02 00:00:00+00"},
+				{"id": "run_3", "status": "skipped", "status_reason": "contact_deleted", "started_at": "2026-04-03 00:00:00+00", "completed_at": "2026-04-03 00:00:01+00", "created_at": "2026-04-03 00:00:00+00"}
 			]
 		}`)
 	})
@@ -246,14 +248,18 @@ func TestListAutomationRuns(t *testing.T) {
 	}
 	assert.Equal(t, "list", resp.Object)
 	assert.Equal(t, false, resp.HasMore)
-	assert.Equal(t, 2, len(resp.Data))
+	assert.Equal(t, 3, len(resp.Data))
 	assert.Equal(t, "run_1", resp.Data[0].Id)
 	assert.Equal(t, AutomationRunStatusCompleted, resp.Data[0].Status)
+	assert.Equal(t, "", resp.Data[0].StatusReason)
 	assert.NotNil(t, resp.Data[0].StartedAt)
 	assert.NotNil(t, resp.Data[0].CompletedAt)
 	assert.Equal(t, "run_2", resp.Data[1].Id)
 	assert.Equal(t, AutomationRunStatusRunning, resp.Data[1].Status)
 	assert.Nil(t, resp.Data[1].CompletedAt)
+	assert.Equal(t, "run_3", resp.Data[2].Id)
+	assert.Equal(t, AutomationRunStatusSkipped, resp.Data[2].Status)
+	assert.Equal(t, "contact_deleted", resp.Data[2].StatusReason)
 }
 
 func TestListAutomationRunsWithOptions(t *testing.T) {
@@ -422,4 +428,196 @@ func TestGetAutomationRun(t *testing.T) {
 	assert.Equal(t, "completed", resp.Steps[0].Status)
 	assert.Equal(t, "send_1", resp.Steps[1].Key)
 	assert.Equal(t, AutomationStepTypeSendEmail, resp.Steps[1].Type)
+}
+
+func TestCreateAutomationWithSkipRepeats(t *testing.T) {
+	setup()
+	defer teardown()
+
+	mux.HandleFunc("/automations", func(w http.ResponseWriter, r *http.Request) {
+		testMethod(t, r, http.MethodPost)
+
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("failed to decode request body: %v", err)
+			return
+		}
+		steps := body["steps"].([]any)
+		always := steps[1].(map[string]any)
+		assert.Equal(t, "skip_repeats", always["type"])
+		assert.Equal(t, map[string]any{"skip": "always"}, always["config"])
+		window := steps[2].(map[string]any)
+		assert.Equal(t, "skip_repeats", window["type"])
+		assert.Equal(t, map[string]any{"skip": "for", "duration": "30 days"}, window["config"])
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		fmt.Fprint(w, `{"object":"automation","id":"aut_789"}`)
+	})
+
+	resp, err := client.Automations.Create(&CreateAutomationRequest{
+		Name: "Welcome",
+		Steps: []AutomationStep{
+			{Key: "trigger", Type: AutomationStepTypeTrigger, Config: map[string]any{"event_name": "user.created"}},
+			{Key: "once_ever", Type: AutomationStepTypeSkipRepeats, Config: SkipRepeatsStepConfig{
+				Skip: SkipRepeatsModeAlways,
+			}.ToMap()},
+			{Key: "once", Type: AutomationStepTypeSkipRepeats, Config: SkipRepeatsStepConfig{
+				Skip:     SkipRepeatsModeFor,
+				Duration: "30 days",
+			}.ToMap()},
+			{Key: "welcome", Type: AutomationStepTypeSendEmail, Config: map[string]any{"template": map[string]any{"id": "tmpl_123"}}},
+		},
+		Connections: []AutomationConnection{
+			{From: "trigger", To: "once_ever"},
+			{From: "once_ever", To: "once"},
+			{From: "once", To: "welcome"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("Automations.Create returned error: %v", err)
+	}
+	assert.Equal(t, "aut_789", resp.Id)
+}
+
+func TestGetAutomationWithSkipRepeats(t *testing.T) {
+	setup()
+	defer teardown()
+
+	mux.HandleFunc("/automations/aut_789", func(w http.ResponseWriter, r *http.Request) {
+		testMethod(t, r, http.MethodGet)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		fmt.Fprint(w, `{
+			"object": "automation",
+			"id": "aut_789",
+			"name": "Welcome",
+			"status": "enabled",
+			"created_at": "2026-12-01 00:00:00+00",
+			"updated_at": "2026-12-01 00:00:00+00",
+			"steps": [
+				{"key": "trigger", "type": "trigger", "config": {"event_name": "user.created"}},
+				{"key": "once_ever", "type": "skip_repeats", "config": {"skip": "always"}},
+				{"key": "once", "type": "skip_repeats", "config": {"skip": "for", "duration": "30 days"}}
+			],
+			"connections": [
+				{"from": "trigger", "to": "once_ever", "type": "default"},
+				{"from": "once_ever", "to": "once", "type": "default"}
+			]
+		}`)
+	})
+
+	resp, err := client.Automations.Get("aut_789")
+	if err != nil {
+		t.Fatalf("Automations.Get returned error: %v", err)
+	}
+	assert.Equal(t, AutomationStepTypeSkipRepeats, resp.Steps[1].Type)
+	assert.Equal(t, SkipRepeatsStepConfig{Skip: SkipRepeatsModeAlways}, ParseSkipRepeatsStepConfig(resp.Steps[1].Config))
+	assert.Equal(t, AutomationStepTypeSkipRepeats, resp.Steps[2].Type)
+	assert.Equal(t, SkipRepeatsStepConfig{Skip: SkipRepeatsModeFor, Duration: "30 days"}, ParseSkipRepeatsStepConfig(resp.Steps[2].Config))
+	assert.Equal(t, AutomationConnectionTypeDefault, resp.Connections[1].Type)
+}
+
+func TestGetSkippedAutomationRun(t *testing.T) {
+	setup()
+	defer teardown()
+
+	mux.HandleFunc("/automations/aut_123/runs/run_2", func(w http.ResponseWriter, r *http.Request) {
+		testMethod(t, r, http.MethodGet)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		fmt.Fprint(w, `{
+			"object": "automation_run",
+			"id": "run_2",
+			"status": "skipped",
+			"status_reason": "contact_deleted",
+			"started_at": "2026-04-01 00:00:00+00",
+			"completed_at": "2026-04-01 00:00:01+00",
+			"created_at": "2026-04-01 00:00:00+00",
+			"steps": [
+				{"key": "trigger_1", "type": "trigger", "status": "completed", "started_at": null, "completed_at": "2026-04-01 00:00:01+00", "output": null, "error": null, "created_at": "2026-04-01 00:00:00+00"}
+			]
+		}`)
+	})
+
+	resp, err := client.Automations.GetRun("aut_123", "run_2")
+	if err != nil {
+		t.Fatalf("Automations.GetRun returned error: %v", err)
+	}
+	assert.Equal(t, AutomationRunStatusSkipped, resp.Status)
+	assert.Equal(t, "contact_deleted", resp.StatusReason)
+}
+
+func TestCreateAutomationWithTopicUpdate(t *testing.T) {
+	setup()
+	defer teardown()
+
+	const topicId = "b6d24b8e-af0b-4c3c-be0c-359bbd97381e"
+	config := TopicUpdateStepConfig{
+		TopicId:      topicId,
+		Subscription: DefaultSubscriptionOptIn,
+	}
+
+	raw, err := json.Marshal(config)
+	if err != nil {
+		t.Fatalf("json.Marshal returned error: %v", err)
+	}
+	var marshaled map[string]any
+	if err := json.Unmarshal(raw, &marshaled); err != nil {
+		t.Fatalf("json.Unmarshal returned error: %v", err)
+	}
+	assert.Equal(t, map[string]any{
+		"topic_id":     topicId,
+		"subscription": "opt_in",
+	}, marshaled)
+	assert.Equal(t, marshaled, config.ToMap())
+
+	optOut, err := json.Marshal(TopicUpdateStepConfig{
+		TopicId:      topicId,
+		Subscription: DefaultSubscriptionOptOut,
+	})
+	if err != nil {
+		t.Fatalf("json.Marshal returned error: %v", err)
+	}
+	assert.JSONEq(t, `{"topic_id":"`+topicId+`","subscription":"opt_out"}`, string(optOut))
+
+	mux.HandleFunc("/automations", func(w http.ResponseWriter, r *http.Request) {
+		testMethod(t, r, http.MethodPost)
+
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("failed to decode request body: %v", err)
+			return
+		}
+		steps := body["steps"].([]any)
+		step := steps[1].(map[string]any)
+		assert.Equal(t, "topic_update", step["type"])
+		stepConfig := step["config"].(map[string]any)
+		assert.Equal(t, topicId, stepConfig["topic_id"])
+		assert.Equal(t, "opt_in", stepConfig["subscription"])
+		assert.Equal(t, map[string]any{
+			"topic_id":     topicId,
+			"subscription": "opt_in",
+		}, stepConfig)
+		assert.Equal(t, config, ParseTopicUpdateStepConfig(stepConfig))
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		fmt.Fprint(w, `{"object":"automation","id":"aut_789"}`)
+	})
+
+	resp, err := client.Automations.Create(&CreateAutomationRequest{
+		Name: "Topic preference",
+		Steps: []AutomationStep{
+			{Key: "trigger", Type: AutomationStepTypeTrigger, Config: map[string]any{"event_name": "user.created"}},
+			{Key: "topic_1", Type: AutomationStepTypeTopicUpdate, Config: config.ToMap()},
+		},
+		Connections: []AutomationConnection{
+			{From: "trigger", To: "topic_1"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("Automations.Create returned error: %v", err)
+	}
+	assert.Equal(t, "aut_789", resp.Id)
 }
