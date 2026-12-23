@@ -95,6 +95,9 @@ type Email struct {
 	Cc        []string `json:"cc"`
 	ReplyTo   []string `json:"reply_to"`
 	LastEvent string   `json:"last_event"`
+	// ScheduledAt is nil when the email was not scheduled.
+	ScheduledAt *string `json:"scheduled_at,omitempty"`
+	Tags        []Tag   `json:"tags,omitempty"`
 }
 
 // ListEmailsResponse is the response from the List call.
