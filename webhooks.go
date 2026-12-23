@@ -585,6 +585,9 @@ func (s *WebhooksSvcImpl) Verify(options *VerifyWebhookOptions) error {
 	if err != nil {
 		return fmt.Errorf("failed to decode webhook secret: %w", err)
 	}
+	if len(decodedSecret) == 0 {
+		return errors.New("webhook secret cannot be empty")
+	}
 
 	// Step 4: Calculate expected signature using HMAC-SHA256
 	expectedSignature := generateSignature(decodedSecret, []byte(signedContent))

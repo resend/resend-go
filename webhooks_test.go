@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strconv"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -523,4 +525,46 @@ func TestInboxWebhookEventConstants(t *testing.T) {
 		EventInboxDraftSent,
 		EventInboxDraftDeleted,
 	})
+}
+
+func TestVerifyWebhookRejectsSecretWithoutKey(t *testing.T) {
+	payload := `{"type":"email.sent"}`
+	timestamp := strconv.FormatInt(time.Now().Unix(), 10)
+	forged := generateSignature(nil, []byte(fmt.Sprintf("msg_123.%s.%s", timestamp, payload)))
+
+	for _, secret := range []string{"", "whsec_", "\n", "whsec_\r\n", "   ", "whsec_   ", "whsec_!!!", "whsec_=="} {
+		t.Run(strconv.Quote(secret), func(t *testing.T) {
+			err := NewClient("").Webhooks.Verify(&VerifyWebhookOptions{
+				Payload: payload,
+				Headers: WebhookHeaders{
+					Id:        "msg_123",
+					Timestamp: timestamp,
+					Signature: "v1," + forged,
+				},
+				WebhookSecret: secret,
+			})
+			assert.Error(t, err)
+		})
+	}
+}
+
+func TestVerifyWebhookAcceptsValidSecret(t *testing.T) {
+	payload := `{"type":"email.sent"}`
+	timestamp := strconv.FormatInt(time.Now().Unix(), 10)
+	signature := generateSignature([]byte("test_secret_key"), []byte(fmt.Sprintf("msg_123.%s.%s", timestamp, payload)))
+
+	for _, secret := range []string{"whsec_dGVzdF9zZWNyZXRfa2V5", "dGVzdF9zZWNyZXRfa2V5", "whsec_dGVzdF9zZWNyZXRfa2V5\n"} {
+		t.Run(strconv.Quote(secret), func(t *testing.T) {
+			err := NewClient("").Webhooks.Verify(&VerifyWebhookOptions{
+				Payload: payload,
+				Headers: WebhookHeaders{
+					Id:        "msg_123",
+					Timestamp: timestamp,
+					Signature: "v1," + signature,
+				},
+				WebhookSecret: secret,
+			})
+			assert.NoError(t, err)
+		})
+	}
 }
