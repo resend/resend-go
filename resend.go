@@ -75,7 +75,10 @@ type Client struct {
 	Inboxes           *InboxesSvcImpl
 }
 
-// NewClient is the default client constructor
+// NewClient is the default client constructor.
+// Read the key from the server environment instead of hardcoding it:
+//
+//	client := resend.NewClient(os.Getenv("RESEND_API_KEY"))
 func NewClient(apiKey string) *Client {
 	key := strings.Trim(strings.TrimSpace(apiKey), "'")
 	return NewCustomClient(defaultHTTPClient, key)

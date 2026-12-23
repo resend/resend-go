@@ -6,6 +6,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/resend/resend-go/v4"
 )
@@ -14,8 +15,11 @@ import (
 // This example creates an HTTP server that listens for webhook POST requests
 // and verifies them using HMAC-SHA256 signature validation
 func webhookReceiverExample() {
-	webhookSecret := "whsec_1234567890abcdefghijklmnopqrstuvwxyz"
-	apiKey := "re_1234567890abcdefghijklmnopqrstuvwxyz"
+	webhookSecret := os.Getenv("RESEND_WEBHOOK_SECRET")
+	if webhookSecret == "" {
+		panic("RESEND_WEBHOOK_SECRET is not set in the environment")
+	}
+	apiKey := os.Getenv("RESEND_API_KEY")
 
 	client := resend.NewClient(apiKey)
 
