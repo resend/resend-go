@@ -1,0 +1,16 @@
+name: Feature Request
+description: Describe a use case that is not covered today
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: Please wait until we agree on the feature before you write code.
+  - type: textarea
+    attributes:
+      label: What is your use case?
+      description: Say what you are building and what you can't do today.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: How should it work? (optional)
