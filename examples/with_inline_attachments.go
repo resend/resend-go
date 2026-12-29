@@ -13,7 +13,7 @@ func inlineAttachmentExample() {
 	apiKey := os.Getenv("RESEND_API_KEY")
 
 	if apiKey == "" {
-		panic("Api Key is missing")
+		panic("RESEND_API_KEY is not set in the environment")
 	}
 
 	client := resend.NewClient(apiKey)
