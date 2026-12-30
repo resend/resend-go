@@ -77,8 +77,9 @@ func broadcastExamples() {
 	// }
 	// fmt.Println("Sent broadcast with entry id: " + sendResponse.Id)
 
-	// List Broadcasts
-	listResponse, err := client.Broadcasts.ListWithContext(ctx)
+	// List the first page of broadcasts
+	limit := 100
+	listResponse, err := client.Broadcasts.ListWithOptions(ctx, &resend.ListOptions{Limit: &limit})
 	if err != nil {
 		panic(err)
 	}
